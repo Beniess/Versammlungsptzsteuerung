@@ -22,18 +22,20 @@ public sealed partial class PreviewWindow : Window
     private readonly VideoView? view;
     private bool closing;
     private bool closeAllowed;
+    private string? reconnectError;
     public event EventHandler? StatusChanged;
     public VideoPlayerService Video => video;
     public bool IsClosing => closing;
     public string StatusMessage => Status.Message;
     public bool HasError => Status.Severity == InfoBarSeverity.Error;
 
-    public PreviewWindow(WindowPlacement? placement, Func<Task> closeRequested, Func<Task> reconnect, Action closeError)
+    public PreviewWindow(WindowPlacement? placement, Func<Task> closeRequested, Func<Task> reconnect, Action closeError, bool temporary = false)
     {
         this.closeRequested = closeRequested;
         this.reconnect = reconnect;
         this.closeError = closeError;
         InitializeComponent();
+        ReconnectButton.IsEnabled = !temporary;
         Root.Loaded += (_, _) => RestorePlacement(placement);
         video.Changed += OnVideoChanged;
         if (video.PreflightNativeBundle())
@@ -42,7 +44,7 @@ public sealed partial class PreviewWindow : Window
             view.Initialized += OnInitialized;
             VideoHost.Children.Add(view);
         }
-        else initialized.TrySetException(new PhotoCaptureException("Die Videobibliothek ist nicht verfügbar."));
+        else initialized.TrySetException(new PhotoPreviewException(PhotoPreviewFailure.LibraryUnavailable));
         timer.Tick += OnTick;
         timer.Start();
         AppWindow.Closing += OnClosing;
@@ -54,7 +56,7 @@ public sealed partial class PreviewWindow : Window
         video.Initialize(args.SwapChainOptions);
         view!.MediaPlayer = video.Player;
         if (video.IsInitialized) initialized.TrySetResult();
-        else initialized.TrySetException(new PhotoCaptureException("Die Videobibliothek ist nicht verfügbar."));
+        else initialized.TrySetException(new PhotoPreviewException(PhotoPreviewFailure.LibraryUnavailable));
         UpdateStatus();
     }
 
@@ -75,22 +77,29 @@ public sealed partial class PreviewWindow : Window
 
     private void UpdateStatus()
     {
-        Status.Severity = video.Phase == "error" ? InfoBarSeverity.Error : InfoBarSeverity.Informational;
-        Status.Message = video.Phase switch
+        Status.Severity = video.Phase == "error" || reconnectError is not null ? InfoBarSeverity.Error : InfoBarSeverity.Informational;
+        Status.Message = reconnectError ?? (video.Phase switch
         {
             "playing" => "Das Livebild ist verfügbar. Ton ist ausgeschaltet.",
             "opening" => "Die Vorschau wird verbunden.",
             "error" => video.Error,
             _ => "Die Vorschau ist bereit. Der Stream ist geschlossen."
-        };
+        });
         StatusChanged?.Invoke(this, EventArgs.Empty);
     }
 
     private async void OnReconnect(object sender, RoutedEventArgs args)
     {
+        reconnectError = null;
         try { await reconnect(); }
         catch (Exception error) when (error is OperationCanceledException or IOException or InvalidOperationException or TimeoutException or PhotoCaptureException)
-        { if (!closing) { Status.Severity = InfoBarSeverity.Error; Status.Message = "Die Vorschau konnte nicht verbunden werden."; } }
+        {
+            if (!closing)
+            {
+                reconnectError = error is PhotoPreviewException known ? known.Message : "Die Vorschau konnte nicht verbunden werden. Prüfe RTSP-Adresse und Zugangsdaten.";
+                UpdateStatus();
+            }
+        }
     }
 
     private async void OnClosing(AppWindow sender, AppWindowClosingEventArgs args)

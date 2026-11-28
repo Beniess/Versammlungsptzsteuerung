@@ -51,6 +51,23 @@ public sealed class QaScopeTests
         Assert.DoesNotThrow(() => services.ValidatePreviewEndpoint(new Uri(url)));
     }
 
+    [Test]
+    public async Task CandidateTestDoesNotSendCredentialsToPlayer()
+    {
+        var directory = NewDirectory();
+        try
+        {
+            await using var services = await ApplicationServices.CreateAsync(directory, readOnly: false, isQa: true);
+            bool opened = false;
+            services.ConfigurePreview(new NoPhoto(), _ => Task.CompletedTask, () => ValueTask.CompletedTask,
+                (_, _, _) => { opened = true; return Task.CompletedTask; });
+            Assert.ThrowsAsync<InvalidOperationException>(async () =>
+                await services.TestPreviewAsync(new Uri("rtsp://127.0.0.1/live"), new RtspCredential("user", "secret")));
+            Assert.That(opened, Is.False);
+        }
+        finally { if (Directory.Exists(directory)) Directory.Delete(directory, true); }
+    }
+
     private sealed class NoPhoto : IPositionPhotoSource
     {
         public Task OpenAndWaitForFrameAsync(CancellationToken cancellationToken) => throw new NotSupportedException();

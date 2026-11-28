@@ -87,6 +87,10 @@ public sealed class VideoPlayerService : IAsyncDisposable
             SetState("opening", "");
             if (!await Task.Run(() => _player.Play(_media))) SetState("error", "Der Videostream kann nicht gestartet werden.");
         }
+        catch (VLCException)
+        {
+            SetState("error", "Der Videostream konnte nicht gestartet werden. Prüfe RTSP-Adresse und Zugangsdaten.");
+        }
         finally { _operations.Release(); }
     }
 
@@ -155,6 +159,12 @@ public sealed class VideoPlayerService : IAsyncDisposable
             }
         }
         finally { _operations.Release(); }
+    }
+
+    public void ReportFrameTimeout()
+    {
+        if (!_disposed && Phase == "opening")
+            SetState("error", "Innerhalb von 10 Sekunden wurde kein Bild angezeigt. Prüfe RTSP-Adresse, Zugangsdaten und Kameraeinstellungen.");
     }
 
     private void OnLog(object? sender, LogEventArgs args) => Diagnostic?.Invoke($"{args.Level} {args.Module}: {args.Message}");

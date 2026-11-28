@@ -3,12 +3,16 @@
 Diese Kriterien wurden vor der Implementierung festgelegt. Eine erfüllte
 Einzelprüfung ersetzt nicht die Prüfung mit einer echten Kamera.
 
-**Status des Branches: nicht abgenommen.** Bislang sind nur die getrennte
-RTSP-TCP-Portprüfung und erste verständlichere Hinweise umgesetzt. Die
-automatische Kameraerkennung, Profilabfrage, tatsächliche Bildprüfung des
-Entwurfs, automatische Übernahme und der Diagnosebericht fehlen noch. Der
-Windows-Build und die nativen Prüfungen sind in der aktuellen Linux-Umgebung
-nicht nachgewiesen.
+**Status des Branches: nicht abgenommen.** ONVIF-Suche, Profilabfrage,
+VISCA-Portsuche, Bildprüfung ohne Zugangsdaten und Diagnosebericht sind
+implementiert. Die Prüfung mit RTSP-Zugangsdaten ist bewusst gesperrt: Das
+Weiterleitungsverhalten des eingesetzten VLC-Players kann Zugangsdaten an ein
+anderes Ziel senden und ist noch nicht sicher eingeschränkt. Bei erfolgreicher
+Prüfung werden Werte in den Entwurf übernommen; Speichern erfordert eine
+explizite Aktion. ONVIF-Stream-Adressen mit Query oder Fragment werden nicht
+automatisch übernommen, da sie Zugangstokens enthalten können. Der
+Windows-Build, native Prüfungen und die echte Kamera
+sind in der aktuellen Linux-Umgebung nicht nachgewiesen.
 
 ## Bedienung
 
@@ -56,3 +60,19 @@ nicht nachgewiesen.
   Windows-Umgebung bleiben diese Nachweise ausdrücklich offen.
 - Ein echter Kameratest ist vor der Behauptung gerätespezifischer
   Kompatibilität erforderlich.
+
+## Bisheriger Nachweis im Entwicklungsbranch
+
+- Die gezielten Core-Fälle für ONVIF, RTSP, VISCA, Übernahme und
+  Foto-Fehlerweitergabe wurden unter Linux mit vorhandenem .NET 11 und
+  Runtime-Rollforward ausgeführt. Dies ersetzt nicht den vorgegebenen
+  .NET-10- und Windows-Nachweis.
+- Der vollständige Core-Testlauf hat unter dieser Umgebung fünf Fehler, die
+  bereits vor den Änderungen auftraten: vier erwartete Schreibfehler und ein
+  Fall mit einer geöffneten Datei. Die Ursache ist nicht abschließend geklärt.
+- Windows-Serviceadapter und die geänderten UI-C#-Dateien wurden mit dem
+  vorhandenen SDK übersetzt. Für die UI-Übersetzung wurden XAML-Stubs
+  verwendet; weder der vollständige Windows-Build noch native UI-Tests oder
+  ein Kamera- und Bildnachweis sind damit erbracht.
+- Für die Bildprüfung ohne Zugangsdaten gibt es einen nativen
+  Loopback-Testfall; dessen Ausführung bleibt offen.

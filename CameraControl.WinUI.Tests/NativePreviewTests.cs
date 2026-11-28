@@ -16,6 +16,30 @@ public sealed class NativePreviewTests
     private static readonly JsonSerializerOptions Json = new() { PropertyNameCaseInsensitive = true, WriteIndented = true };
 
     [Test]
+    public void DraftImageTestUsesFramesAndDoesNotSaveSettings()
+    {
+        string repo = Required("CAMERA_UI_REPO_ROOT");
+        string evidence = Required("CAMERA_UI_EVIDENCE_DIRECTORY");
+        using var media = new PreviewMediaFixture(repo, evidence);
+        using (var session = new NativeQaSession("draft-image-check", "Light",
+            connection: new ConnectionSettings(null, 5678, media.Address, null)))
+        {
+            var before = ReadSettings(session.DataDirectory);
+            NavigateSettings(session);
+            WaitEnabled(session, "VideoFrameCheck");
+            Invoke(session.Find("VideoFrameCheck"));
+            NativeQaSession.WaitUntil(() => HasName(session, "ConnectionDiagnosticMessage", "Ein Bild der eingegebenen Adresse wurde angezeigt"),
+                "Der Test muss ein tatsächlich angezeigtes Bild bestätigen.", 30);
+            WaitQa(session.DataDirectory, value => value.Hwnd == 0 && value.ActivePlayers == 0);
+            var after = ReadSettings(session.DataDirectory);
+            Assert.That(after.Connection, Is.EqualTo(before.Connection));
+            Assert.That(after.Windows.Preview, Is.EqualTo(before.Windows.Preview));
+            Assert.That(after.Presets, Is.EqualTo(before.Presets));
+        }
+        media.WaitReaders(0);
+    }
+
+    [Test]
     public void ThreeRealTestPhotosAppearOnPositionsAndSurviveRestart()
     {
         string repo = Required("CAMERA_UI_REPO_ROOT");

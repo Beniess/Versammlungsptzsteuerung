@@ -2,6 +2,10 @@
 
 Stand: 17.10.2026. Diese Anleitung beschreibt die Bedienung von Version 1.0.0.7. Die nachgewiesenen Tests und die noch offenen Prüfungen stehen im [Freigabestand](freigabestand.md).
 
+Die Abschnitte zur Kameraeinrichtung enthalten zusätzlich den noch nicht
+freigegebenen Entwicklungsstand aus diesem Branch; diese Funktionen sind nicht
+in der veröffentlichten Version 1.0.0.7 enthalten.
+
 ## EXE starten
 
 Für die vorgesehene Windows-11-x64-Lieferung wird `CameraControl.WinUI.exe` gestartet. Ein gesondertes Startskript gehört nicht zum Bedienablauf. Die veröffentlichte EXE enthält ihre Laufzeit und die Videodateien im Bundle. Der erste Start kann durch das Entpacken dieser Dateien länger dauern.
@@ -31,7 +35,46 @@ Beim ersten Start ist **Positionen** geöffnet. Der Host und die RTSP-URL sind l
 
 **Steuerung prüfen** unter **Weitere Optionen** prüft die eingetragenen VISCA-Daten mit einer getrennten kurzen Sitzung. Diese Aktion speichert die Werte nicht und ersetzt nicht die aktive Steuerungsverbindung. Sie prüft nicht das Livebild.
 
-**Livebild-Adresse prüfen** prüft die aktuell eingetragene Adresse ohne Speichern: Der Host wird aufgelöst und der RTSP-TCP-Port angesprochen. Ein erreichbarer Port beweist weder einen gültigen Stream-Pfad noch korrekte Zugangsdaten oder ein sichtbares Bild. Dafür anschließend speichern und **Vorschau** öffnen. Standardmäßig wird bei einer RTSP-Adresse ohne Port 554 verwendet; der Pfad ist vom Kameramodell abhängig. `rtsps://` wird von der Vorschau nicht unterstützt.
+**Livebild-Adresse prüfen** prüft die aktuell eingetragene Adresse ohne Speichern: Der Host wird aufgelöst und der RTSP-TCP-Port angesprochen. Ein erreichbarer Port beweist weder einen gültigen Stream-Pfad noch korrekte Zugangsdaten oder ein sichtbares Bild. Ohne RTSP-Zugangsdaten kann anschließend **Livebild testen** ein Bild prüfen. Standardmäßig wird bei einer RTSP-Adresse ohne Port 554 verwendet; der Pfad ist vom Kameramodell abhängig. `rtsps://` wird von der Vorschau nicht unterstützt.
+
+### Kamera automatisch einrichten
+
+Unter **Kamera automatisch einrichten** startet **Kamera suchen** eine zeitlich
+begrenzte ONVIF-Suche im lokalen IPv4-Netz. Die richtige Kamera aus der Liste
+wählen. Wenn keine Kamera erscheint, ONVIF, Netzwerk und Firewall prüfen;
+Suche über Router, VLAN-Grenzen oder andere Netzwerkschnittstellen ist nicht
+garantiert. Die manuelle Einrichtung bleibt möglich.
+
+Mit **Videoprofile laden** werden Profile der gewählten Kamera abgefragt.
+Benötigt ONVIF Zugangsdaten, diese unter **Zugangsdaten (optional)** erneut
+eingeben; ONVIF- und RTSP-Zugangsdaten können unterschiedlich sein. Ein Profil
+wählen und **Bild prüfen und übernehmen** starten. Dazu ein bereits geöffnetes
+Vorschaufenster vorher schließen. Erst ein angezeigtes Bild übernimmt die
+RTSP-Adresse in die Eingabe. Zusätzlich werden der eingetragene VISCA-TCP-Port
+sowie 5678 und 1259 ohne Bewegungsbefehl geprüft. Nur bei gültiger Antwort
+werden Host und Port übernommen. Wenn bereits eine Steuerung verbunden ist,
+bleiben deren Host und Port unverändert. **Speichern und verbinden** speichert
+die Eingaben ausdrücklich; Abbruch oder Fehler ändern keine gespeicherten
+Verbindungsdaten.
+
+**Einschränkung:** Die neue Bildprüfung ist derzeit nur ohne RTSP-Zugangsdaten
+freigegeben. Der Player kann RTSP-Weiterleitungen folgen; es ist noch nicht
+nachgewiesen, dass Zugangsdaten dabei das ausgewählte Gerät nicht verlassen.
+Die automatische Übernahme ist deshalb für authentifizierte Streams gesperrt.
+Die vorhandene reguläre Vorschau unterstützt zwar Zugangsdaten, schützt aber
+nicht nachgewiesen vor solchen Weiterleitungen. Nur vertrauenswürdige Kameras
+und Netzwerke verwenden.
+
+ONVIF-Stream-Adressen mit einem Fragezeichen oder Fragment werden nicht
+automatisch übernommen, weil diese Zugangstokens enthalten können. Solche
+Adressen können manuell eingegeben werden; keine geheimen Tokens oder
+Kennwörter in der Adresse speichern.
+
+**Livebild testen** prüft alternativ die gerade eingegebene Adresse mit einem
+temporären Vorschaufenster und speichert nichts; dieselbe Einschränkung für
+Zugangsdaten gilt. **Suche oder Prüfung abbrechen** beendet die laufende
+Einrichtung. Unter **Weitere Optionen** ist der Diagnosebericht vor dem
+Kopieren sichtbar; er enthält keine Adressen, Profilnamen oder Zugangsdaten.
 
 Beim nächsten normalen App-Start versucht die aktivierte App, eine eingerichtete Steuerungsverbindung zu öffnen. Video startet erst bei Bedarf.
 

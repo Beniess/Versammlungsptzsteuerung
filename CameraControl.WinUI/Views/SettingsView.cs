@@ -3,6 +3,8 @@ using CameraControl_WinUI.ViewModels;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
+using CameraControl.AppCore.Control;
+using Windows.ApplicationModel.DataTransfer;
 
 namespace CameraControl_WinUI.Views;
 
@@ -27,6 +29,19 @@ public sealed class SettingsView : UserControl
     private readonly Button saveConnection = new() { Content = "Speichern und verbinden" };
     private readonly Button checkConnection = new() { Content = "Steuerung prüfen" };
     private readonly Button checkVideo = new() { Content = "Livebild-Adresse prüfen" };
+    private readonly Button checkVideoFrame = new() { Content = "Livebild testen" };
+    private readonly Button searchCameras = new() { Content = "Kamera suchen" };
+    private readonly Button loadProfiles = new() { Content = "Videoprofile laden" };
+    private readonly Button testProfile = new() { Content = "Bild prüfen und übernehmen" };
+    private readonly Button cancelSetup = new() { Content = "Suche oder Prüfung abbrechen" };
+    private readonly ComboBox devices = new() { Header = "Gefundene Kameras", HorizontalAlignment = HorizontalAlignment.Stretch };
+    private readonly ComboBox profiles = new() { Header = "Videoprofil", HorizontalAlignment = HorizontalAlignment.Stretch };
+    private readonly TextBox report = new() { Header = "Diagnosebericht (ohne Adressen und Zugangsdaten)", IsReadOnly = true,
+        AcceptsReturn = true, TextWrapping = TextWrapping.Wrap };
+    private readonly Button copyReport = new() { Content = "Diagnosebericht kopieren" };
+    private readonly TextBlock connectionMessage = new() { TextWrapping = TextWrapping.Wrap, FontSize = 14 };
+    private IReadOnlyList<OnvifDevice>? displayedDevices;
+    private IReadOnlyList<OnvifStreamProfile>? displayedProfiles;
     private readonly Expander advanced = new() { Header = "Weitere Optionen",
         HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch };
     private bool rendering;
@@ -56,7 +71,8 @@ public sealed class SettingsView : UserControl
         connection.Children.Add(connectionFields); connection.Children.Add(live);
         connection.Children.Add(new TextBlock { Text = "VISCA steuert die Kamera. Das Livebild benötigt eine eigene RTSP-Adresse; Port und Pfad stehen in den Kameraeinstellungen oder im Handbuch.",
             FontSize = 14, TextWrapping = TextWrapping.Wrap });
-        connection.Children.Add(checkVideo);
+        connection.Children.Add(checkVideo); connection.Children.Add(checkVideoFrame);
+        connection.Children.Add(cancelSetup); connection.Children.Add(connectionMessage);
         saveConnection.Style = (Style)Application.Current.Resources["AccentButtonStyle"];
         connection.Children.Add(saveConnection);
         var credentialFields = new StackPanel { Spacing = 4 };
@@ -67,8 +83,16 @@ public sealed class SettingsView : UserControl
         var credentials = new Expander { Header = "Zugangsdaten (optional)", Content = credentialFields,
             HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch };
         SetId(credentials, "CredentialGroup"); connection.Children.Add(credentials);
+        var setup = new StackPanel { Spacing = 6 };
+        setup.Children.Add(new TextBlock { Text = "Sucht ONVIF-Geräte im lokalen Netzwerk. Wähle die Kamera. ONVIF-Zugangsdaten bei Bedarf oben erneut eingeben. Die Bildprüfung ist derzeit nur ohne RTSP-Zugangsdaten möglich. Sie speichert nichts; schließe vorher ein geöffnetes Vorschaufenster.",
+            FontSize = 14, TextWrapping = TextWrapping.Wrap });
+        setup.Children.Add(searchCameras); setup.Children.Add(devices); setup.Children.Add(loadProfiles);
+        setup.Children.Add(profiles); setup.Children.Add(testProfile);
+        connection.Children.Add(new Expander { Header = "Kamera automatisch einrichten", Content = setup,
+            HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch });
         var more = new StackPanel { Spacing = 4 };
-        more.Children.Add(checkConnection); more.Children.Add(licenses); more.Children.Add(reset);
+        more.Children.Add(checkConnection); more.Children.Add(report); more.Children.Add(copyReport);
+        more.Children.Add(licenses); more.Children.Add(reset);
         advanced.Content = more; SetId(advanced, "AdvancedSettingsGroup"); connection.Children.Add(advanced);
         var positions = new StackPanel { Spacing = 8, Margin = new Thickness(8) };
         positions.Children.Add(preset);
@@ -95,6 +119,11 @@ public sealed class SettingsView : UserControl
         SetId(controlPhoto, "OpenControllerForPhoto"); SetId(reset, "ResetSettings"); SetId(licenses, "OpenLicenses");
         SetId(saveConnection, "ConnectionSave"); SetId(checkConnection, "ConnectionCheck");
         SetId(checkVideo, "VideoEndpointCheck");
+        SetId(checkVideoFrame, "VideoFrameCheck");
+        SetId(searchCameras, "SearchCameras"); SetId(devices, "DiscoveredCameras"); SetId(loadProfiles, "LoadProfiles");
+        SetId(profiles, "OnvifProfiles"); SetId(testProfile, "TestProfile"); SetId(cancelSetup, "CancelCameraSetup");
+        SetId(report, "CameraDiagnosticReport"); SetId(copyReport, "CopyCameraDiagnosticReport");
+        SetId(connectionMessage, "ConnectionDiagnosticMessage");
         host.TextChanged += OnConnectionEdited; rtsp.TextChanged += OnConnectionEdited;
         port.ValueChanged += (_, _) => OnConnectionEdited(this, null!);
         user.TextChanged += OnCredentialEdited;
@@ -122,6 +151,23 @@ public sealed class SettingsView : UserControl
             model.SetConnection(host.Text, port.Value, rtsp.Text);
             await model.CheckVideoEndpointAsync();
         };
+        checkVideoFrame.Click += async (_, _) => await model.TestManualVideoAsync();
+        searchCameras.Click += async (_, _) => await model.SearchCamerasAsync();
+        devices.SelectionChanged += (_, _) => { if (!rendering) model.ClearProfiles(); };
+        loadProfiles.Click += async (_, _) => await model.ReadProfilesAsync(
+            devices.SelectedIndex >= 0 && devices.SelectedIndex < model.Devices.Count ? model.Devices[devices.SelectedIndex] : null);
+        testProfile.Click += async (_, _) => await model.TestProfileAsync(
+            devices.SelectedIndex >= 0 && devices.SelectedIndex < model.Devices.Count ? model.Devices[devices.SelectedIndex] : null,
+            profiles.SelectedIndex >= 0 && profiles.SelectedIndex < model.Profiles.Count ? model.Profiles[profiles.SelectedIndex] : null);
+        cancelSetup.Click += (_, _) => model.CancelSetup();
+        copyReport.Click += async (_, _) => await shell.RunAsync(() =>
+        {
+            var data = new DataPackage();
+            data.SetText(model.DiagnosticReport);
+            Clipboard.SetContent(data);
+            shell.ShowMessage("Diagnosebericht kopiert.");
+            return Task.CompletedTask;
+        });
         savePreset.Click += async (_, _) => await model.SavePresetAsync();
         controlPhoto.Click += (_, _) => ControlRequested?.Invoke(this, EventArgs.Empty);
         reset.Click += async (_, _) => await model.ResetAsync();
@@ -142,8 +188,9 @@ public sealed class SettingsView : UserControl
         Unloaded += (_, _) => SuspendImages();
     }
 
-    private IEnumerable<Control> EditableControls() => [host, port, rtsp, user, password, removeCredential, preset, name,
-        checkConnection, checkVideo, saveConnection, savePreset, controlPhoto, reset];
+    private Control[] EditableControls() => [host, port, rtsp, user, password, removeCredential, preset, name,
+        checkConnection, checkVideo, checkVideoFrame, searchCameras, devices, loadProfiles, profiles, testProfile,
+        copyReport, saveConnection, savePreset, controlPhoto, reset];
 
     private static TextBlock Header(string text) => new() { Text = text, FontSize = 14 };
     private static TextBlock Label(string text, Control field)
@@ -182,6 +229,24 @@ public sealed class SettingsView : UserControl
         {
             host.Text = model.Host; port.Value = model.Port; rtsp.Text = model.Rtsp;
             user.Text = model.UserName; removeCredential.IsChecked = model.RemoveCredentials;
+            if (!ReferenceEquals(displayedDevices, model.Devices))
+            {
+                displayedDevices = model.Devices;
+                devices.Items.Clear();
+                foreach (var device in model.Devices) devices.Items.Add(device.Description);
+            }
+            if (!ReferenceEquals(displayedProfiles, model.Profiles))
+            {
+                displayedProfiles = model.Profiles;
+                profiles.Items.Clear();
+                foreach (var profile in model.Profiles)
+                {
+                    var safeName = new string(profile.Name.Where(character => !char.IsControl(character)).Take(100).ToArray());
+                    profiles.Items.Add(string.IsNullOrWhiteSpace(safeName) ? "Videoprofil" : safeName);
+                }
+            }
+            report.Text = model.DiagnosticReport;
+            connectionMessage.Text = shell.Message;
             var names = PresetIds.Ordered.Select(id => shell.Services.Settings.Presets.Single(value => value.Id == id).Name).ToArray();
             if (!preset.Items.Cast<string>().SequenceEqual(names))
             { preset.Items.Clear(); foreach (var value in names) preset.Items.Add(value); }
@@ -190,7 +255,10 @@ public sealed class SettingsView : UserControl
             var canEdit = model.CanEdit;
             host.IsEnabled = port.IsEnabled = rtsp.IsEnabled = canEdit;
             user.IsEnabled = password.IsEnabled = removeCredential.IsEnabled = canEdit && shell.Services.HasCredentialStore;
-            checkConnection.IsEnabled = checkVideo.IsEnabled = saveConnection.IsEnabled = canEdit;
+            checkConnection.IsEnabled = checkVideo.IsEnabled = checkVideoFrame.IsEnabled = saveConnection.IsEnabled = canEdit;
+            searchCameras.IsEnabled = devices.IsEnabled = loadProfiles.IsEnabled = profiles.IsEnabled = testProfile.IsEnabled = canEdit;
+            copyReport.IsEnabled = canEdit;
+            cancelSetup.IsEnabled = model.CanCancelSetup;
             preset.IsEnabled = canEdit && shell.CanSelectPreset;
             name.IsEnabled = canEdit && !model.IsHome;
             savePreset.IsEnabled = canEdit && !model.IsHome && model.NameDirty;

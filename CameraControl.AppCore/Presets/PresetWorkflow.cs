@@ -11,7 +11,17 @@ public interface IPositionPhotoSource
 
 public sealed record PresetDraft(PresetSettings Settings, bool HasNewPhoto, bool IsDirty);
 public sealed record PhotoConfirmation(string PresetId, string Name, ReadOnlyMemory<byte> Png, CameraPosition? Target);
-public sealed class PhotoCaptureException(string message) : Exception(message);
+public class PhotoCaptureException(string message) : Exception(message);
+public enum PhotoPreviewFailure { InvalidAddress, UnsupportedScheme, LibraryUnavailable, StreamUnavailable, NoFrame }
+public sealed class PhotoPreviewException(PhotoPreviewFailure failure) : PhotoCaptureException(failure switch
+{
+    PhotoPreviewFailure.InvalidAddress => "Trage eine vollständige RTSP-Adresse ohne Zugangsdaten ein.",
+    PhotoPreviewFailure.UnsupportedScheme => "Die Vorschau unterstützt nur rtsp://; rtsps:// wird nicht unterstützt.",
+    PhotoPreviewFailure.LibraryUnavailable => "Die Videobibliothek ist nicht verfügbar. Prüfe die Installation.",
+    PhotoPreviewFailure.StreamUnavailable => "Der Videostream konnte nicht geöffnet werden. Prüfe RTSP-Adresse, Zugangsdaten und Kameraeinstellungen.",
+    PhotoPreviewFailure.NoFrame => "Innerhalb von 10 Sekunden wurde kein Bild angezeigt. Prüfe RTSP-Adresse, Zugangsdaten und Kameraeinstellungen.",
+    _ => "Das Livebild ist nicht verfügbar."
+});
 
 public sealed class PresetWorkflow : IAsyncDisposable
 {
@@ -244,6 +254,7 @@ public sealed class PresetWorkflow : IAsyncDisposable
     {
         try { await photoSource.OpenAndWaitForFrameAsync(cancellationToken).ConfigureAwait(false); }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
+        catch (PhotoPreviewException) { throw; }
         catch (Exception) { throw new PhotoCaptureException("Die Vorschau liefert kein lesbares Bild. Die gespeicherte Ansicht bleibt unverändert."); }
         cancellationToken.ThrowIfCancellationRequested();
     }

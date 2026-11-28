@@ -41,6 +41,17 @@ public sealed partial class ApplicationServices
         }, cancellationToken);
     }
 
+    public Task<int?> FindViscaPortAsync(string host, int preferredPort, CancellationToken cancellationToken = default)
+    {
+        EnsureQaEndpoint(host);
+        return OwnCameraTask(async token =>
+        {
+            if (Camera.IsConnected || Camera.IsBusy || Camera.IsMoving)
+                return null;
+            return await ViscaPortProbe.FindAsync(host, [preferredPort, 5678, 1259], token).ConfigureAwait(false);
+        }, cancellationToken);
+    }
+
     public Task CapturePhotoAsync(CancellationToken cancellationToken = default) =>
         OwnDraftTask(token => Presets.CapturePhotoAsync(token), cancellationToken);
 
