@@ -84,3 +84,6 @@ sind in der aktuellen Linux-Umgebung nicht nachgewiesen.
   Servicetest ergänzt; seine Ausführung wurde in dieser Sitzung nicht
   genehmigt. Ein nativer Nachweis für authentifizierte RTSP-Frames steht
   ebenfalls noch aus.
+- Ein ergänzter Test für geänderten Benutzernamen bei beibehaltenem Passwort
+  wurde übersetzt, konnte unter Linux aber nicht ausgeführt werden: Die
+  benötigte Windows-Desktop-Runtime ist nicht vorhanden.

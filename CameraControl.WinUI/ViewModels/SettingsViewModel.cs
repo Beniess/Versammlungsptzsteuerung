@@ -223,7 +223,7 @@ public sealed class SettingsViewModel
             result = await CameraSetupWorkflow.VerifyAsync(device, profile, async (address, ct) =>
             {
                 await Services.TestPreviewAsync(address,
-                    string.IsNullOrEmpty(password) ? null : new RtspCredential(UserName, password), ct);
+                    string.IsNullOrEmpty(password) ? null : new RtspCredential(UserName.Trim(), password), ct);
                 imageResult = "Bild angezeigt";
             }, (host, ct) => Services.FindViscaPortAsync(host, preferred ?? 5678, ct), token);
         }
@@ -252,19 +252,7 @@ public sealed class SettingsViewModel
         if (!RtspEndpointCheck.TryGetAddress(Rtsp, out var address) || address!.Scheme != "rtsp")
             throw new InvalidOperationException("Trage eine vollständige rtsp://-Adresse ohne Zugangsdaten ein. rtsps:// wird nicht unterstützt.");
         ValidateSetupCredentials();
-        RtspCredential? credential = null;
-        if (!string.IsNullOrEmpty(password))
-        {
-            credential = new RtspCredential(UserName, password);
-        }
-        else if (!RemoveCredentials && Services.Settings.Connection.CredentialTarget is not null)
-        {
-            if (!RtspEndpointCheck.TryGetAddress(Services.Settings.Connection.RtspUrl, out var saved) ||
-                !string.Equals(saved!.DnsSafeHost, address.DnsSafeHost, StringComparison.OrdinalIgnoreCase))
-                throw new InvalidOperationException("Für eine andere Kamera das Passwort erneut eingeben oder gespeicherte Zugangsdaten entfernen.");
-            credential = await Services.ReadRtspCredentialAsync(token);
-            if (credential is null) throw new InvalidOperationException("Die gespeicherten Zugangsdaten sind nicht verfügbar.");
-        }
+        var credential = await Services.ResolveManualPreviewCredentialAsync(address, UserName, password, RemoveCredentials, token);
         imageResult = "Prüfung läuft";
         try { await Services.TestPreviewAsync(address, credential, token); }
         catch { imageResult = token.IsCancellationRequested ? "Abgebrochen" : "Kein Bild bestätigt"; throw; }

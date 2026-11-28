@@ -31,6 +31,32 @@ public sealed partial class ApplicationServices
         credentialStore is null || Settings.Connection.CredentialTarget is null ? Task.FromResult<RtspCredential?>(null) :
             credentialStore.ReadAsync(Settings.Connection.CredentialTarget, cancellationToken);
 
+    public async Task<RtspCredential?> ResolveManualPreviewCredentialAsync(Uri address, string userName,
+        string password, bool removeCredentials, CancellationToken cancellationToken = default)
+    {
+        if (removeCredentials && !string.IsNullOrEmpty(password))
+            throw new InvalidOperationException("Entferne entweder das neue Passwort oder deaktiviere „Gespeicherte Zugangsdaten entfernen“.");
+        if (removeCredentials) return null;
+        if (!string.IsNullOrEmpty(password))
+        {
+            if (string.IsNullOrWhiteSpace(userName))
+                throw new InvalidOperationException("Zum Passwort gehört auch ein Benutzername.");
+            return new RtspCredential(userName.Trim(), password);
+        }
+        if (Settings.Connection.CredentialTarget is null)
+        {
+            if (!string.IsNullOrWhiteSpace(userName))
+                throw new InvalidOperationException("Für neue Zugangsdaten sind Benutzername und Passwort erforderlich.");
+            return null;
+        }
+        if (!RtspEndpointCheck.TryGetAddress(Settings.Connection.RtspUrl, out var saved) ||
+            !string.Equals(saved!.DnsSafeHost, address.DnsSafeHost, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("Für eine andere Kamera das Passwort erneut eingeben oder gespeicherte Zugangsdaten entfernen.");
+        var credential = await ReadRtspCredentialAsync(cancellationToken).ConfigureAwait(false)
+            ?? throw new InvalidOperationException("Die gespeicherten Zugangsdaten sind nicht verfügbar.");
+        return credential with { UserName = string.IsNullOrWhiteSpace(userName) ? credential.UserName : userName.Trim() };
+    }
+
     public Task CheckConnectionAsync(ConnectionSettings connection, CancellationToken cancellationToken = default)
     {
         EnsureQaEndpoint(connection.Host);
