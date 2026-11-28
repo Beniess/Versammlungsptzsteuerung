@@ -28,7 +28,8 @@ public sealed class SettingsView : UserControl
     private readonly Button licenses = new() { Content = "Version und Lizenzen" };
     private readonly Button saveConnection = new() { Content = "Speichern und verbinden" };
     private readonly Button checkConnection = new() { Content = "Steuerung prüfen" };
-    private readonly Button checkVideo = new() { Content = "Livebild-Adresse prüfen" };
+    private readonly Button checkVideo = new() { Content = "Livebild-Adresse und RTSP prüfen" };
+    private readonly Button checkVideoProtocol = new() { Content = "RTSP-Antwort prüfen" };
     private readonly Button checkVideoFrame = new() { Content = "Livebild testen" };
     private readonly Button searchCameras = new() { Content = "Kamera suchen" };
     private readonly Button loadProfiles = new() { Content = "Videoprofile laden" };
@@ -71,7 +72,7 @@ public sealed class SettingsView : UserControl
         connection.Children.Add(connectionFields); connection.Children.Add(live);
         connection.Children.Add(new TextBlock { Text = "VISCA steuert die Kamera. Das Livebild benötigt eine eigene RTSP-Adresse; Port und Pfad stehen in den Kameraeinstellungen oder im Handbuch.",
             FontSize = 14, TextWrapping = TextWrapping.Wrap });
-        connection.Children.Add(checkVideo); connection.Children.Add(checkVideoFrame);
+        connection.Children.Add(checkVideo); connection.Children.Add(checkVideoProtocol); connection.Children.Add(checkVideoFrame);
         connection.Children.Add(cancelSetup); connection.Children.Add(connectionMessage);
         saveConnection.Style = (Style)Application.Current.Resources["AccentButtonStyle"];
         connection.Children.Add(saveConnection);
@@ -119,6 +120,7 @@ public sealed class SettingsView : UserControl
         SetId(controlPhoto, "OpenControllerForPhoto"); SetId(reset, "ResetSettings"); SetId(licenses, "OpenLicenses");
         SetId(saveConnection, "ConnectionSave"); SetId(checkConnection, "ConnectionCheck");
         SetId(checkVideo, "VideoEndpointCheck");
+        SetId(checkVideoProtocol, "VideoProtocolCheck");
         SetId(checkVideoFrame, "VideoFrameCheck");
         SetId(searchCameras, "SearchCameras"); SetId(devices, "DiscoveredCameras"); SetId(loadProfiles, "LoadProfiles");
         SetId(profiles, "OnvifProfiles"); SetId(testProfile, "TestProfile"); SetId(cancelSetup, "CancelCameraSetup");
@@ -152,6 +154,7 @@ public sealed class SettingsView : UserControl
             await model.CheckVideoEndpointAsync();
         };
         checkVideoFrame.Click += async (_, _) => await model.TestManualVideoAsync();
+        checkVideoProtocol.Click += async (_, _) => await model.CheckVideoProtocolAsync();
         searchCameras.Click += async (_, _) => await model.SearchCamerasAsync();
         devices.SelectionChanged += (_, _) => { if (!rendering) model.ClearProfiles(); };
         loadProfiles.Click += async (_, _) => await model.ReadProfilesAsync(
@@ -189,7 +192,7 @@ public sealed class SettingsView : UserControl
     }
 
     private Control[] EditableControls() => [host, port, rtsp, user, password, removeCredential, preset, name,
-        checkConnection, checkVideo, checkVideoFrame, searchCameras, devices, loadProfiles, profiles, testProfile,
+        checkConnection, checkVideo, checkVideoProtocol, checkVideoFrame, searchCameras, devices, loadProfiles, profiles, testProfile,
         copyReport, saveConnection, savePreset, controlPhoto, reset];
 
     private static TextBlock Header(string text) => new() { Text = text, FontSize = 14 };
@@ -255,7 +258,7 @@ public sealed class SettingsView : UserControl
             var canEdit = model.CanEdit;
             host.IsEnabled = port.IsEnabled = rtsp.IsEnabled = canEdit;
             user.IsEnabled = password.IsEnabled = removeCredential.IsEnabled = canEdit && shell.Services.HasCredentialStore;
-            checkConnection.IsEnabled = checkVideo.IsEnabled = checkVideoFrame.IsEnabled = saveConnection.IsEnabled = canEdit;
+            checkConnection.IsEnabled = checkVideo.IsEnabled = checkVideoProtocol.IsEnabled = checkVideoFrame.IsEnabled = saveConnection.IsEnabled = canEdit;
             searchCameras.IsEnabled = devices.IsEnabled = loadProfiles.IsEnabled = profiles.IsEnabled = testProfile.IsEnabled = canEdit;
             copyReport.IsEnabled = canEdit;
             cancelSetup.IsEnabled = model.CanCancelSetup;

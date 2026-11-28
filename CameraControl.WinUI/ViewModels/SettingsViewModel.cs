@@ -15,6 +15,7 @@ public sealed class SettingsViewModel
     private bool credentialEdited;
     private CancellationTokenSource? setupCancellation;
     private string endpointResult = "Nicht geprüft";
+    private string protocolResult = "Nicht geprüft";
     private string discoveryResult = "Nicht gesucht";
     private string profileResult = "Nicht geprüft";
     private string imageResult = "Nicht geprüft";
@@ -22,7 +23,7 @@ public sealed class SettingsViewModel
     private OnvifDevice? profileDevice;
     public IReadOnlyList<OnvifDevice> Devices { get; private set; } = [];
     public IReadOnlyList<OnvifStreamProfile> Profiles { get; private set; } = [];
-    public string DiagnosticReport => $"Kameraeinrichtung\nONVIF: {discoveryResult}\nVideoprofile: {profileResult}\nRTSP-Port: {endpointResult}\nLivebild: {imageResult}\nVISCA: {viscaResult}\nDer Bericht enthält keine Adresse oder Zugangsdaten.";
+    public string DiagnosticReport => $"Kameraeinrichtung\nONVIF: {discoveryResult}\nVideoprofile: {profileResult}\nRTSP-Port: {endpointResult}\nRTSP-Antwort: {protocolResult}\nLivebild: {imageResult}\nVISCA: {viscaResult}\nDer Bericht enthält keine Adresse oder Zugangsdaten.";
     public event EventHandler? Changed;
     public ApplicationServices Services => shell.Services;
     public bool IsBusy { get; private set; }
@@ -68,7 +69,7 @@ public sealed class SettingsViewModel
     public void SetConnection(string host, double port, string rtsp)
     {
         if (Host != host || Port != port) viscaResult = "Nicht geprüft";
-        if (Rtsp != rtsp) { endpointResult = "Nicht geprüft"; imageResult = "Nicht geprüft"; }
+        if (Rtsp != rtsp) { endpointResult = "Nicht geprüft"; protocolResult = "Nicht geprüft"; imageResult = "Nicht geprüft"; }
         Host = host; Port = port; Rtsp = rtsp; ConnectionDirty = true;
         Changed?.Invoke(this, EventArgs.Empty);
     }
@@ -130,9 +131,46 @@ public sealed class SettingsViewModel
             RtspEndpointStatus.Reachable => "TCP-Port erreichbar, Bild nicht bestätigt",
             _ => "Nicht geprüft"
         };
-        shell.ShowMessage("Prüfung der eingegebenen Livebild-Adresse (nicht gespeichert): " + result.Message,
-            result.Status != RtspEndpointStatus.Reachable);
+        protocolResult = "Nicht geprüft";
+        if (result.Status != RtspEndpointStatus.Reachable)
+        {
+            shell.ShowMessage("Prüfung der eingegebenen Livebild-Adresse (nicht gespeichert): " + result.Message, true);
+            return;
+        }
+        var protocol = await CheckVideoProtocolCoreAsync(token);
+        shell.ShowMessage("Prüfung der eingegebenen Livebild-Adresse (nicht gespeichert): " + result.Message + " " + protocol.Message,
+            protocol.Status != RtspProtocolStatus.Responding);
     });
+
+    public Task CheckVideoProtocolAsync() => RunSetupAsync(async token =>
+    {
+        if (RtspEndpointCheck.TryGetAddress(Rtsp, out var address))
+            Services.ValidatePreviewEndpoint(address!);
+        var result = await CheckVideoProtocolCoreAsync(token);
+        shell.ShowMessage("RTSP-Prüfung der Eingabe (ohne Passwort, nicht gespeichert): " + result.Message,
+            result.Status != RtspProtocolStatus.Responding);
+    });
+
+    private async Task<RtspProtocolResult> CheckVideoProtocolCoreAsync(CancellationToken token)
+    {
+        var result = await RtspProtocolCheck.CheckAsync(Rtsp, token);
+        protocolResult = result.Status switch
+        {
+            RtspProtocolStatus.InvalidAddress => "Adresse ungültig",
+            RtspProtocolStatus.UnsupportedScheme => "Protokoll nicht unterstützt",
+            RtspProtocolStatus.AuthenticationRequired => "Anmeldung erforderlich",
+            RtspProtocolStatus.AccessDenied => "Zugriff verweigert",
+            RtspProtocolStatus.PathNotFound => "Pfad nicht gefunden",
+            RtspProtocolStatus.Redirected => "Weiterleitung nicht verfolgt",
+            RtspProtocolStatus.Responding => "RTSP antwortet, Bild nicht bestätigt",
+            RtspProtocolStatus.Rejected => "Anfrage abgelehnt",
+            RtspProtocolStatus.InvalidResponse => "Keine gültige RTSP-Antwort",
+            RtspProtocolStatus.ConnectionFailed => "Verbindung fehlgeschlagen",
+            RtspProtocolStatus.TimedOut => "Zeitüberschreitung",
+            _ => "Nicht geprüft"
+        };
+        return result;
+    }
 
     public Task SearchCamerasAsync() => RunSetupAsync(async token =>
     {
@@ -196,6 +234,7 @@ public sealed class SettingsViewModel
         }
         Rtsp = result.StreamAddress.AbsoluteUri;
         endpointResult = "Nicht geprüft";
+        protocolResult = "Nicht geprüft";
         if (result.ViscaPort is not null)
         {
             Host = result.CameraHost;

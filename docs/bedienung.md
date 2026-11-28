@@ -35,7 +35,14 @@ Beim ersten Start ist **Positionen** geöffnet. Der Host und die RTSP-URL sind l
 
 **Steuerung prüfen** unter **Weitere Optionen** prüft die eingetragenen VISCA-Daten mit einer getrennten kurzen Sitzung. Diese Aktion speichert die Werte nicht und ersetzt nicht die aktive Steuerungsverbindung. Sie prüft nicht das Livebild.
 
-**Livebild-Adresse prüfen** prüft die aktuell eingetragene Adresse ohne Speichern: Der Host wird aufgelöst und der RTSP-TCP-Port angesprochen. Ein erreichbarer Port beweist weder einen gültigen Stream-Pfad noch korrekte Zugangsdaten oder ein sichtbares Bild. Ohne RTSP-Zugangsdaten kann anschließend **Livebild testen** ein Bild prüfen. Standardmäßig wird bei einer RTSP-Adresse ohne Port 554 verwendet; der Pfad ist vom Kameramodell abhängig. `rtsps://` wird von der Vorschau nicht unterstützt.
+**Livebild-Adresse und RTSP prüfen** prüft die aktuell eingetragene Adresse ohne Speichern: Der Host wird aufgelöst und der RTSP-TCP-Port angesprochen. Ist der Port erreichbar, folgt automatisch die unten beschriebene RTSP-Abfrage ohne Passwort. Ein erreichbarer Port beweist weder einen gültigen Stream-Pfad noch korrekte Zugangsdaten oder ein sichtbares Bild. Ohne RTSP-Zugangsdaten kann anschließend **Livebild testen** ein Bild prüfen. Standardmäßig wird bei einer RTSP-Adresse ohne Port 554 verwendet; der Pfad ist vom Kameramodell abhängig. `rtsps://` wird von der Vorschau nicht unterstützt.
+
+**RTSP-Antwort prüfen** sendet eine einzelne Stream-Abfrage ohne Passwort an
+die eingegebene Adresse. Sie zeigt unter anderem an, ob der Server eine
+Anmeldung verlangt, den Pfad nicht findet oder eine Weiterleitung fordert.
+Die Prüfung folgt keiner Weiterleitung. Eine erfolgreiche RTSP-Antwort ist
+noch kein Bildnachweis. Ein Anmeldehinweis sagt nicht, ob die gespeicherten
+Zugangsdaten richtig sind.
 
 ### Kamera automatisch einrichten
 

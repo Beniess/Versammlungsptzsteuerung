@@ -4,7 +4,8 @@ Diese Kriterien wurden vor der Implementierung festgelegt. Eine erfüllte
 Einzelprüfung ersetzt nicht die Prüfung mit einer echten Kamera.
 
 **Status des Branches: nicht abgenommen.** ONVIF-Suche, Profilabfrage,
-VISCA-Portsuche, Bildprüfung ohne Zugangsdaten und Diagnosebericht sind
+VISCA-Portsuche, RTSP-Antwortprüfung ohne Passwort, Bildprüfung ohne
+Zugangsdaten und Diagnosebericht sind
 implementiert. Die Prüfung mit RTSP-Zugangsdaten ist bewusst gesperrt: Das
 Weiterleitungsverhalten des eingesetzten VLC-Players kann Zugangsdaten an ein
 anderes Ziel senden und ist noch nicht sicher eingeschränkt. Bei erfolgreicher
