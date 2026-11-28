@@ -34,8 +34,10 @@ public sealed class PreviewCoordinator : IPositionPhotoSource, IAsyncDisposable
         try
         {
             if (!services.CanOperate || services.IsConnectionChanging) throw new InvalidOperationException("Die Vorschau ist noch nicht freigegeben.");
-            if (!Uri.TryCreate(services.Settings.Connection.RtspUrl, UriKind.Absolute, out var address) || address.Scheme != "rtsp" || address.UserInfo.Length != 0)
+            if (!Uri.TryCreate(services.Settings.Connection.RtspUrl, UriKind.Absolute, out var address) || address.UserInfo.Length != 0)
                 throw new PhotoCaptureException("Trage zuerst eine vollständige RTSP-URL ohne eingebettete Zugangsdaten ein.");
+            if (address.Scheme != "rtsp")
+                throw new PhotoCaptureException("Die Vorschau unterstützt nur rtsp://; rtsps:// wird nicht unterstützt.");
             services.ValidatePreviewEndpoint(address);
             if (window is null)
             {
@@ -71,7 +73,10 @@ public sealed class PreviewCoordinator : IPositionPhotoSource, IAsyncDisposable
             {
                 cancellation.Token.ThrowIfCancellationRequested();
                 current.Video.ObserveFrameState();
-                if (current.Video.Phase == "error" || DateTime.UtcNow >= deadline) throw new PhotoCaptureException("Die Vorschau liefert kein decodiertes Bild.");
+                if (current.Video.Phase == "error")
+                    throw new PhotoCaptureException("Der Videostream konnte nicht geöffnet werden. Prüfe RTSP-Adresse, Zugangsdaten und Kameraeinstellungen.");
+                if (DateTime.UtcNow >= deadline)
+                    throw new PhotoCaptureException("Innerhalb von 10 Sekunden wurde kein Bild angezeigt. Prüfe RTSP-Adresse, Zugangsdaten und Kameraeinstellungen.");
                 await Task.Delay(50, cancellation.Token);
             }
             if (services.ConnectionRevision != revision) throw new PhotoCaptureException("Die Verbindungseinstellungen haben sich geändert. Verbinde die Vorschau erneut.");

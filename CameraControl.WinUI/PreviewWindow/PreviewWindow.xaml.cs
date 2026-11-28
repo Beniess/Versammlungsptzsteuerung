@@ -80,7 +80,7 @@ public sealed partial class PreviewWindow : Window
         {
             "playing" => "Das Livebild ist verfügbar. Ton ist ausgeschaltet.",
             "opening" => "Die Vorschau wird verbunden.",
-            "error" => "Die Vorschau ist nicht verfügbar. Prüfe die Verbindung und verbinde erneut.",
+            "error" => video.Error,
             _ => "Die Vorschau ist bereit. Der Stream ist geschlossen."
         };
         StatusChanged?.Invoke(this, EventArgs.Empty);

@@ -25,7 +25,8 @@ public sealed class SettingsView : UserControl
     private readonly Button reset = new() { Content = "Neu einrichten" };
     private readonly Button licenses = new() { Content = "Version und Lizenzen" };
     private readonly Button saveConnection = new() { Content = "Speichern und verbinden" };
-    private readonly Button checkConnection = new() { Content = "Verbindung prüfen" };
+    private readonly Button checkConnection = new() { Content = "Steuerung prüfen" };
+    private readonly Button checkVideo = new() { Content = "Livebild-Adresse prüfen" };
     private readonly Expander advanced = new() { Header = "Weitere Optionen",
         HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch };
     private bool rendering;
@@ -51,8 +52,11 @@ public sealed class SettingsView : UserControl
         live.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(64) });
         live.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         live.Children.Add(Label("Livebild", rtsp)); Grid.SetColumn(rtsp, 1); live.Children.Add(rtsp);
-        ToolTipService.SetToolTip(rtsp, "Vollständige Livebild-Adresse: rtsp://host:port/pfad");
+        ToolTipService.SetToolTip(rtsp, "Vollständige RTSP-Adresse der Kamera mit Port und Pfad. Die Webadresse ist meist nicht die Livebild-Adresse.");
         connection.Children.Add(connectionFields); connection.Children.Add(live);
+        connection.Children.Add(new TextBlock { Text = "VISCA steuert die Kamera. Das Livebild benötigt eine eigene RTSP-Adresse; Port und Pfad stehen in den Kameraeinstellungen oder im Handbuch.",
+            FontSize = 14, TextWrapping = TextWrapping.Wrap });
+        connection.Children.Add(checkVideo);
         saveConnection.Style = (Style)Application.Current.Resources["AccentButtonStyle"];
         connection.Children.Add(saveConnection);
         var credentialFields = new StackPanel { Spacing = 4 };
@@ -90,6 +94,7 @@ public sealed class SettingsView : UserControl
         SetId(preset, "PresetSelector"); SetId(name, "PresetName"); SetId(savePreset, "SavePreset");
         SetId(controlPhoto, "OpenControllerForPhoto"); SetId(reset, "ResetSettings"); SetId(licenses, "OpenLicenses");
         SetId(saveConnection, "ConnectionSave"); SetId(checkConnection, "ConnectionCheck");
+        SetId(checkVideo, "VideoEndpointCheck");
         host.TextChanged += OnConnectionEdited; rtsp.TextChanged += OnConnectionEdited;
         port.ValueChanged += (_, _) => OnConnectionEdited(this, null!);
         user.TextChanged += OnCredentialEdited;
@@ -112,6 +117,11 @@ public sealed class SettingsView : UserControl
             model.SetConnection(host.Text, port.Value, rtsp.Text);
             await model.CheckConnectionAsync();
         };
+        checkVideo.Click += async (_, _) =>
+        {
+            model.SetConnection(host.Text, port.Value, rtsp.Text);
+            await model.CheckVideoEndpointAsync();
+        };
         savePreset.Click += async (_, _) => await model.SavePresetAsync();
         controlPhoto.Click += (_, _) => ControlRequested?.Invoke(this, EventArgs.Empty);
         reset.Click += async (_, _) => await model.ResetAsync();
@@ -133,7 +143,7 @@ public sealed class SettingsView : UserControl
     }
 
     private IEnumerable<Control> EditableControls() => [host, port, rtsp, user, password, removeCredential, preset, name,
-        checkConnection, saveConnection, savePreset, controlPhoto, reset];
+        checkConnection, checkVideo, saveConnection, savePreset, controlPhoto, reset];
 
     private static TextBlock Header(string text) => new() { Text = text, FontSize = 14 };
     private static TextBlock Label(string text, Control field)
@@ -180,7 +190,7 @@ public sealed class SettingsView : UserControl
             var canEdit = model.CanEdit;
             host.IsEnabled = port.IsEnabled = rtsp.IsEnabled = canEdit;
             user.IsEnabled = password.IsEnabled = removeCredential.IsEnabled = canEdit && shell.Services.HasCredentialStore;
-            checkConnection.IsEnabled = saveConnection.IsEnabled = canEdit;
+            checkConnection.IsEnabled = checkVideo.IsEnabled = saveConnection.IsEnabled = canEdit;
             preset.IsEnabled = canEdit && shell.CanSelectPreset;
             name.IsEnabled = canEdit && !model.IsHome;
             savePreset.IsEnabled = canEdit && !model.IsHome && model.NameDirty;

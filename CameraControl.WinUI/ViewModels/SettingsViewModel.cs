@@ -1,4 +1,5 @@
 using CameraControl.AppCore;
+using CameraControl.AppCore.Control;
 
 namespace CameraControl_WinUI.ViewModels;
 
@@ -90,7 +91,16 @@ public sealed class SettingsViewModel
     public Task CheckConnectionAsync() => RunAsync(async () =>
     {
         await Services.CheckConnectionAsync(BuildConnection(), Services.LifetimeToken);
-        shell.ShowMessage("Verbindung geprüft. Speichern und verbinden übernimmt die Daten.");
+        shell.ShowMessage("Steuerung geprüft. Das Livebild wurde nicht geprüft. Speichern und verbinden übernimmt die Daten.");
+    });
+
+    public Task CheckVideoEndpointAsync() => RunAsync(async () =>
+    {
+        if (RtspEndpointCheck.TryGetAddress(Rtsp, out var address))
+            Services.ValidatePreviewEndpoint(address!);
+        var result = await RtspEndpointCheck.CheckAsync(Rtsp, Services.LifetimeToken);
+        shell.ShowMessage("Prüfung der eingegebenen Livebild-Adresse (nicht gespeichert): " + result.Message,
+            result.Status != RtspEndpointStatus.Reachable);
     });
 
     public Task SaveConnectionAsync() => RunAsync(async () =>

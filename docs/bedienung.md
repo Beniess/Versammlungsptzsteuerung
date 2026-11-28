@@ -29,7 +29,11 @@ Beim ersten Start ist **Positionen** geöffnet. Der Host und die RTSP-URL sind l
 5. Bei Bedarf **Zugangsdaten (optional)** aufklappen und Benutzername und Passwort eintragen. Neue Zugangsdaten benötigen beide Werte. Ein leeres Passwort erhält bereits gespeicherte Zugangsdaten.
 6. **Speichern und verbinden** wählen. Die Aktion speichert die Daten und öffnet die Steuerungsverbindung.
 
-**Verbindung prüfen** unter **Weitere Optionen** prüft die eingetragenen VISCA-Daten mit einer getrennten kurzen Sitzung. Diese Aktion speichert die Werte nicht und ersetzt nicht die aktive Steuerungsverbindung. Beim nächsten normalen App-Start versucht die aktivierte App, eine eingerichtete Steuerungsverbindung zu öffnen. Video startet erst bei Bedarf.
+**Steuerung prüfen** unter **Weitere Optionen** prüft die eingetragenen VISCA-Daten mit einer getrennten kurzen Sitzung. Diese Aktion speichert die Werte nicht und ersetzt nicht die aktive Steuerungsverbindung. Sie prüft nicht das Livebild.
+
+**Livebild-Adresse prüfen** prüft die aktuell eingetragene Adresse ohne Speichern: Der Host wird aufgelöst und der RTSP-TCP-Port angesprochen. Ein erreichbarer Port beweist weder einen gültigen Stream-Pfad noch korrekte Zugangsdaten oder ein sichtbares Bild. Dafür anschließend speichern und **Vorschau** öffnen. Standardmäßig wird bei einer RTSP-Adresse ohne Port 554 verwendet; der Pfad ist vom Kameramodell abhängig. `rtsps://` wird von der Vorschau nicht unterstützt.
+
+Beim nächsten normalen App-Start versucht die aktivierte App, eine eingerichtete Steuerungsverbindung zu öffnen. Video startet erst bei Bedarf.
 
 Wird Host oder VISCA-Port gespeichert geändert, wird eine bestehende alte Steuerungsverbindung getrennt. Neue Positionsaufrufe bleiben bis zu einer gültigen Steuerungsverbindung gesperrt. Während eines Kamera- oder Fotoauftrags können die Verbindungsdaten nicht geändert werden.
 

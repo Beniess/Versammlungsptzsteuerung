@@ -161,7 +161,7 @@ public sealed class VideoPlayerService : IAsyncDisposable
 
     private void OnPlaybackError(object? sender, EventArgs args)
     {
-        if (!_disposed && !_stopping) SetState("error", "Der Videostream ist nicht verfügbar. Verbinden Sie die Vorschau erneut.");
+        if (!_disposed && !_stopping) SetState("error", "Der Videostream konnte nicht geöffnet werden. Prüfe RTSP-Adresse, Zugangsdaten und Kameraeinstellungen und verbinde erneut.");
     }
 
     private void OnStreamEnded(object? sender, EventArgs args)
