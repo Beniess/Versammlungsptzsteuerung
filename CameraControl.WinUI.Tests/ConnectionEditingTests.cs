@@ -73,6 +73,24 @@ public sealed class ConnectionEditingTests
         Assert.That(vault.Writes, Is.Zero);
     }
 
+    [Test]
+    public async Task ManualPreviewUsesEditedUserWithPreservedPasswordLikeSave()
+    {
+        await using var services = await ApplicationServices.CreateAsync(directory, false, true);
+        var vault = new MemoryCredentials();
+        services.ConfigureCredentialStore(vault);
+        var connection = new ConnectionSettings(null, 5678, "rtsp://127.0.0.1/fixture", null);
+        await services.SaveConnectionWithCredentialsAsync(connection, "old-user", "secret", false);
+        var address = new Uri(connection.RtspUrl!);
+        var preview = await services.ResolveManualPreviewCredentialAsync(address, " new-user ", "", false);
+        Assert.That(preview, Is.EqualTo(new RtspCredential("new-user", "secret")));
+        Assert.That(await vault.ReadAsync(services.RtspCredentialTarget), Is.EqualTo(new RtspCredential("old-user", "secret")));
+        await services.SaveConnectionWithCredentialsAsync(services.Settings.Connection, " new-user ", "", false);
+        Assert.That(await vault.ReadAsync(services.RtspCredentialTarget), Is.EqualTo(preview));
+        Assert.ThrowsAsync<InvalidOperationException>(async () =>
+            await services.ResolveManualPreviewCredentialAsync(new Uri("rtsp://192.0.2.1/fixture"), "new-user", "", false));
+    }
+
     private sealed class HeldPhoto : IPositionPhotoSource
     {
         public TaskCompletionSource Entered { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);

@@ -12,6 +12,7 @@ public sealed class PreviewCoordinator : IPositionPhotoSource, IAsyncDisposable
     private readonly SemaphoreSlim operations = new(1, 1);
     private PreviewWindow? window;
     private CancellationTokenSource? windowLifetime;
+    private bool temporaryPreview;
     private long connectedRevision = -1;
     private bool disposed;
 
@@ -20,7 +21,7 @@ public sealed class PreviewCoordinator : IPositionPhotoSource, IAsyncDisposable
         this.services = services;
         dispatcher = mainWindow.DispatcherQueue;
         services.ConfigureCredentialStore(new WindowsRtspCredentialStore(services.IsQa, services.RtspCredentialTarget));
-        services.ConfigurePreview(this, OpenAsync, DisposeAsync);
+        services.ConfigurePreview(this, OpenAsync, DisposeAsync, TestCandidateAsync);
     }
 
     public static PreviewCoordinator Attach(ApplicationServices services, MainWindow mainWindow) => new(services, mainWindow);
@@ -34,26 +35,13 @@ public sealed class PreviewCoordinator : IPositionPhotoSource, IAsyncDisposable
         try
         {
             if (!services.CanOperate || services.IsConnectionChanging) throw new InvalidOperationException("Die Vorschau ist noch nicht freigegeben.");
-            if (!Uri.TryCreate(services.Settings.Connection.RtspUrl, UriKind.Absolute, out var address) || address.Scheme != "rtsp" || address.UserInfo.Length != 0)
-                throw new PhotoCaptureException("Trage zuerst eine vollständige RTSP-URL ohne eingebettete Zugangsdaten ein.");
+            if (!Uri.TryCreate(services.Settings.Connection.RtspUrl, UriKind.Absolute, out var address) || address.UserInfo.Length != 0)
+                throw new PhotoPreviewException(PhotoPreviewFailure.InvalidAddress);
+            if (address.Scheme != "rtsp")
+                throw new PhotoPreviewException(PhotoPreviewFailure.UnsupportedScheme);
             services.ValidatePreviewEndpoint(address);
-            if (window is null)
-            {
-                windowLifetime = new CancellationTokenSource();
-                var created = new PreviewWindow(services.Settings.Windows.Preview, CloseAsync,
-                    () => RunAsync(() => OpenCoreAsync(CancellationToken.None, force: true)),
-                    () => services.UpdateVideoStatus("Beim Schließen der Vorschau ist ein Fehler aufgetreten.", true));
-                window = created;
-                created.StatusChanged += (_, _) =>
-                {
-                    if (!disposed && ReferenceEquals(window, created))
-                    {
-                        services.UpdateVideoStatus(created.StatusMessage, created.HasError);
-                        WriteQaState();
-                    }
-                };
-            }
-            var current = window;
+            if (window is null) CreateWindow();
+            var current = window!;
             current.Activate();
             using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, services.LifetimeToken, windowLifetime!.Token);
             await current.WaitForInitializedAsync(cancellation.Token);
@@ -71,7 +59,14 @@ public sealed class PreviewCoordinator : IPositionPhotoSource, IAsyncDisposable
             {
                 cancellation.Token.ThrowIfCancellationRequested();
                 current.Video.ObserveFrameState();
-                if (current.Video.Phase == "error" || DateTime.UtcNow >= deadline) throw new PhotoCaptureException("Die Vorschau liefert kein decodiertes Bild.");
+                if (current.Video.Phase == "playing") break;
+                if (current.Video.Phase == "error")
+                    throw new PhotoPreviewException(PhotoPreviewFailure.StreamUnavailable);
+                if (DateTime.UtcNow >= deadline)
+                {
+                    current.Video.ReportFrameTimeout();
+                    throw new PhotoPreviewException(PhotoPreviewFailure.NoFrame);
+                }
                 await Task.Delay(50, cancellation.Token);
             }
             if (services.ConnectionRevision != revision) throw new PhotoCaptureException("Die Verbindungseinstellungen haben sich geändert. Verbinde die Vorschau erneut.");
@@ -79,6 +74,74 @@ public sealed class PreviewCoordinator : IPositionPhotoSource, IAsyncDisposable
         }
         finally { operations.Release(); }
     }
+
+    private void CreateWindow(bool temporary = false)
+    {
+        temporaryPreview = temporary;
+        windowLifetime = new CancellationTokenSource();
+        var created = new PreviewWindow(services.Settings.Windows.Preview, CloseAsync,
+            () => RunAsync(() => OpenCoreAsync(CancellationToken.None, force: true)),
+            () => services.UpdateVideoStatus("Beim Schließen der Vorschau ist ein Fehler aufgetreten.", true), temporary);
+        window = created;
+        created.StatusChanged += (_, _) =>
+        {
+            if (!disposed && ReferenceEquals(window, created))
+            {
+                services.UpdateVideoStatus(created.StatusMessage, created.HasError);
+                WriteQaState();
+            }
+        };
+    }
+
+    private Task TestCandidateAsync(Uri address, RtspCredential? credential, CancellationToken cancellationToken) => RunAsync(async () =>
+    {
+        bool created = false;
+        await operations.WaitAsync(cancellationToken);
+        try
+        {
+            ObjectDisposedException.ThrowIf(disposed, this);
+            if (window is not null)
+                throw new PhotoCaptureException("Schließe zuerst das Vorschaufenster, damit die Bildprüfung die bestehende Vorschau nicht verändert.");
+            if (address.Scheme != "rtsp" || address.UserInfo.Length != 0)
+                throw new PhotoCaptureException("Die Bildprüfung benötigt eine RTSP-Adresse ohne Zugangsdaten.");
+            services.ValidatePreviewEndpoint(address);
+            CreateWindow(temporary: true);
+            created = true;
+            var current = window!;
+            current.Activate();
+            using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, services.LifetimeToken, windowLifetime!.Token);
+            await current.WaitForInitializedAsync(cancellation.Token);
+            await current.Video.OpenAsync(address, credential);
+            var deadline = DateTime.UtcNow.AddSeconds(10);
+            while (current.Video.Phase != "playing")
+            {
+                cancellation.Token.ThrowIfCancellationRequested();
+                current.Video.ObserveFrameState();
+                if (current.Video.Phase == "playing") break;
+                if (current.Video.Phase == "error")
+                    throw new PhotoPreviewException(PhotoPreviewFailure.StreamUnavailable);
+                if (DateTime.UtcNow >= deadline)
+                {
+                    current.Video.ReportFrameTimeout();
+                    throw new PhotoPreviewException(PhotoPreviewFailure.NoFrame);
+                }
+                await Task.Delay(50, cancellation.Token);
+            }
+        }
+        finally
+        {
+            try
+            {
+                if (created)
+                {
+                    windowLifetime?.Cancel();
+                    window?.BeginClose();
+                    await CloseWindowCoreAsync();
+                }
+            }
+            finally { operations.Release(); }
+        }
+    });
 
     public async Task<byte[]> CaptureValidatedPngAsync(CancellationToken cancellationToken)
     {
@@ -124,26 +187,32 @@ public sealed class PreviewCoordinator : IPositionPhotoSource, IAsyncDisposable
         await operations.WaitAsync();
         try
         {
-            if (window is not { } current) return;
-            var placement = current.CurrentPlacement();
-            try
-            {
-                await current.DisposePlayerAsync();
-                await services.SavePreviewPlacementAsync(placement);
-            }
-            finally
-            {
-                window = null;
-                connectedRevision = -1;
-                current.FinishClose();
-                windowLifetime?.Dispose();
-                windowLifetime = null;
-                WriteQaState();
-            }
-            if (!disposed) services.UpdateVideoStatus("Nicht geöffnet", false);
+            await CloseWindowCoreAsync();
         }
         finally { operations.Release(); }
     });
+
+    private async Task CloseWindowCoreAsync()
+    {
+        if (window is not { } current) return;
+        var placement = temporaryPreview ? null : current.CurrentPlacement();
+        try
+        {
+            await current.DisposePlayerAsync();
+            if (placement is not null) await services.SavePreviewPlacementAsync(placement);
+        }
+        finally
+        {
+            window = null;
+            connectedRevision = -1;
+            temporaryPreview = false;
+            current.FinishClose();
+            windowLifetime?.Dispose();
+            windowLifetime = null;
+            WriteQaState();
+        }
+        if (!disposed) services.UpdateVideoStatus("Nicht geöffnet", false);
+    }
 
     public async ValueTask DisposeAsync()
     {

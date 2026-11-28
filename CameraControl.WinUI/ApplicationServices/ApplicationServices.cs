@@ -23,6 +23,7 @@ public sealed partial class ApplicationServices : IAsyncDisposable
     private bool closed;
     private Func<CancellationToken, Task>? openPreview;
     private Func<ValueTask>? disposePreview;
+    private Func<Uri, RtspCredential?, CancellationToken, Task>? testPreview;
     private string videoStatus = "Nicht geöffnet";
     private bool videoError;
     private PresetWorkflow? presets;
@@ -204,7 +205,7 @@ public sealed partial class ApplicationServices : IAsyncDisposable
     }
 
     public void ConfigurePreview(IPositionPhotoSource source, Func<CancellationToken, Task> openPreviewAsync,
-        Func<ValueTask> disposePreviewAsync)
+        Func<ValueTask> disposePreviewAsync, Func<Uri, RtspCredential?, CancellationToken, Task>? testPreviewAsync = null)
     {
         ArgumentNullException.ThrowIfNull(source);
         ArgumentNullException.ThrowIfNull(openPreviewAsync);
@@ -212,6 +213,15 @@ public sealed partial class ApplicationServices : IAsyncDisposable
         photoSource.Source = source;
         openPreview = openPreviewAsync;
         disposePreview = disposePreviewAsync;
+        testPreview = testPreviewAsync;
+    }
+
+    public Task TestPreviewAsync(Uri address, RtspCredential? credential, CancellationToken cancellationToken = default)
+    {
+        EnsureCanOperate();
+        ValidatePreviewEndpoint(address);
+        var test = testPreview ?? throw new InvalidOperationException("Die Bildprüfung ist noch nicht bereit.");
+        return OwnCameraTask(token => test(address, credential, token), cancellationToken);
     }
 
     public void UpdateVideoStatus(string message, bool isError)

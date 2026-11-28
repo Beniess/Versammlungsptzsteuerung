@@ -465,6 +465,18 @@ public sealed class PresetWorkflowTests
         Assert.That(await camera.ReadPositionAsync(), Is.EqualTo(new CameraPosition(-1, 1, 4660)));
     }
 
+    [Test]
+    public async Task KnownPreviewFailurePreservesHelpfulSafeReason()
+    {
+        await StartAsync();
+        photo.OnOpen = _ => throw new PhotoPreviewException(PhotoPreviewFailure.NoFrame);
+        var exception = Assert.ThrowsAsync<PhotoPreviewException>(async () => await workflow!.CapturePhotoAsync());
+        Assert.That(exception!.Message, Does.Contain("10 Sekunden"));
+        Assert.That(Draft.Settings, Is.EqualTo(initial.Presets[0]));
+        Assert.That(Draft.HasNewPhoto, Is.False);
+        Assert.That(camera!.IsConnected, Is.True);
+    }
+
     [TestCase(false), TestCase(true)]
     public async Task ChangedPositionOrZoomRejectsPhotoPair(bool changeZoom)
     {

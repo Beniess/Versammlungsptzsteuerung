@@ -11,7 +11,7 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
         <CommandBar DefaultLabelPosition="Right">
-            <AppBarButton Label="Erneut verbinden" Icon="Refresh" Click="OnReconnect"
+            <AppBarButton x:Name="ReconnectButton" Label="Erneut verbinden" Icon="Refresh" Click="OnReconnect"
                           AutomationProperties.AutomationId="PreviewReconnect" AutomationProperties.Name="Vorschau erneut verbinden" />
         </CommandBar>
         <Grid x:Name="VideoHost" Grid.Row="1" />
