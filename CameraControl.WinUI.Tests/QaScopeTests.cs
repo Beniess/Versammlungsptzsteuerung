@@ -52,7 +52,35 @@ public sealed class QaScopeTests
     }
 
     [Test]
-    public async Task CandidateTestDoesNotSendCredentialsToPlayer()
+    public async Task CandidateTestPassesCredentialsWithoutSavingSettings()
+    {
+        var directory = NewDirectory();
+        try
+        {
+            await using var services = await ApplicationServices.CreateAsync(directory, readOnly: false, isQa: true);
+            var before = services.Settings.Connection;
+            var address = new Uri("rtsp://127.0.0.1/live");
+            var credential = new RtspCredential("user", "secret");
+            Uri? receivedAddress = null;
+            RtspCredential? receivedCredential = null;
+            services.ConfigurePreview(new NoPhoto(), _ => Task.CompletedTask, () => ValueTask.CompletedTask,
+                (url, credentials, _) =>
+                {
+                    receivedAddress = url;
+                    receivedCredential = credentials;
+                    return Task.CompletedTask;
+                });
+            await services.TestPreviewAsync(address, credential);
+            Assert.That(receivedAddress, Is.EqualTo(address));
+            Assert.That(receivedCredential, Is.EqualTo(credential));
+            Assert.That(services.Settings.Connection, Is.EqualTo(before));
+            Assert.That(File.Exists(Path.Combine(directory, "settings.json")), Is.False);
+        }
+        finally { if (Directory.Exists(directory)) Directory.Delete(directory, true); }
+    }
+
+    [Test]
+    public async Task CandidateTestRejectsRemoteAddressInQaBeforePassingCredentials()
     {
         var directory = NewDirectory();
         try
@@ -62,7 +90,7 @@ public sealed class QaScopeTests
             services.ConfigurePreview(new NoPhoto(), _ => Task.CompletedTask, () => ValueTask.CompletedTask,
                 (_, _, _) => { opened = true; return Task.CompletedTask; });
             Assert.ThrowsAsync<InvalidOperationException>(async () =>
-                await services.TestPreviewAsync(new Uri("rtsp://127.0.0.1/live"), new RtspCredential("user", "secret")));
+                await services.TestPreviewAsync(new Uri("rtsp://192.0.2.1/live"), new RtspCredential("user", "secret")));
             Assert.That(opened, Is.False);
         }
         finally { if (Directory.Exists(directory)) Directory.Delete(directory, true); }

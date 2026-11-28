@@ -3,12 +3,13 @@
 Diese Kriterien wurden vor der Implementierung festgelegt. Eine erfüllte
 Einzelprüfung ersetzt nicht die Prüfung mit einer echten Kamera.
 
-**Status des Branches: nicht abgenommen.** ONVIF-Suche, Profilabfrage,
-VISCA-Portsuche, RTSP-Antwortprüfung ohne Passwort, Bildprüfung ohne
-Zugangsdaten und Diagnosebericht sind
-implementiert. Die Prüfung mit RTSP-Zugangsdaten ist bewusst gesperrt: Das
-Weiterleitungsverhalten des eingesetzten VLC-Players kann Zugangsdaten an ein
-anderes Ziel senden und ist noch nicht sicher eingeschränkt. Bei erfolgreicher
+**Status: vom Auftraggeber mit der nachfolgenden Sicherheitsabweichung
+freigegeben; Windows- und Kameranachweise bleiben offen.** ONVIF-Suche,
+Profilabfrage, VISCA-Portsuche, RTSP-Antwortprüfung ohne Passwort,
+Bildprüfung mit und ohne Zugangsdaten und Diagnosebericht sind implementiert.
+Der eingesetzte VLC-Player kann bei RTSP-Weiterleitungen Zugangsdaten an ein
+anderes Ziel senden; eine Begrenzung ist nicht implementiert. Die Prüfung nutzt
+denselben Player wie die reguläre Vorschau. Bei erfolgreicher
 Prüfung werden Werte in den Entwurf übernommen; Speichern erfordert eine
 explizite Aktion. ONVIF-Stream-Adressen mit Query oder Fragment werden nicht
 automatisch übernommen, da sie Zugangstokens enthalten können. Der
@@ -43,8 +44,10 @@ sind in der aktuellen Linux-Umgebung nicht nachgewiesen.
   Fotos. Bereits geöffnete Vorschau und laufende Kameraaufträge dürfen nicht
   unbemerkt gestört werden.
 - Proben erfolgen nur nach Benutzeraktion, zeitlich begrenzt und mit Abbruch.
-  Zugangsdaten werden nur an das gewählte Ziel gesendet, nicht an unbekannte
-  Weiterleitungen oder von Geräten gelieferte fremde Adressen.
+  **Abweichung vom ursprünglichen Kriterium:** Der Player kann
+  RTSP-Weiterleitungen folgen und dabei Zugangsdaten an andere Ziele senden.
+  Die Oberfläche und Anleitung weisen darauf hin. ONVIF-Abfragen bleiben auf
+  das gewählte Gerät beschränkt.
 - Ein kopierbarer Diagnosebericht enthält nur freigegebene strukturierte
   Angaben, keine Zugangsdaten, vollständigen URLs oder rohen Playerprotokolle.
   Der Inhalt ist vor dem Kopieren sichtbar.
@@ -77,3 +80,7 @@ sind in der aktuellen Linux-Umgebung nicht nachgewiesen.
   ein Kamera- und Bildnachweis sind damit erbracht.
 - Für die Bildprüfung ohne Zugangsdaten gibt es einen nativen
   Loopback-Testfall; dessen Ausführung bleibt offen.
+- Für die Weitergabe von Zugangsdaten an den Bildprüfungsadapter wurde ein
+  Servicetest ergänzt; seine Ausführung wurde in dieser Sitzung nicht
+  genehmigt. Ein nativer Nachweis für authentifizierte RTSP-Frames steht
+  ebenfalls noch aus.

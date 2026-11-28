@@ -72,6 +72,8 @@ public sealed class SettingsView : UserControl
         connection.Children.Add(connectionFields); connection.Children.Add(live);
         connection.Children.Add(new TextBlock { Text = "VISCA steuert die Kamera. Das Livebild benötigt eine eigene RTSP-Adresse; Port und Pfad stehen in den Kameraeinstellungen oder im Handbuch.",
             FontSize = 14, TextWrapping = TextWrapping.Wrap });
+        connection.Children.Add(new TextBlock { Text = "Hinweis: Der Videoplayer kann RTSP-Weiterleitungen folgen und dabei Zugangsdaten an ein anderes Ziel senden. Nur vertrauenswürdige Kameras und Netzwerke verwenden.",
+            FontSize = 14, TextWrapping = TextWrapping.Wrap });
         connection.Children.Add(checkVideo); connection.Children.Add(checkVideoProtocol); connection.Children.Add(checkVideoFrame);
         connection.Children.Add(cancelSetup); connection.Children.Add(connectionMessage);
         saveConnection.Style = (Style)Application.Current.Resources["AccentButtonStyle"];
@@ -85,7 +87,7 @@ public sealed class SettingsView : UserControl
             HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch };
         SetId(credentials, "CredentialGroup"); connection.Children.Add(credentials);
         var setup = new StackPanel { Spacing = 6 };
-        setup.Children.Add(new TextBlock { Text = "Sucht ONVIF-Geräte im lokalen Netzwerk. Wähle die Kamera. ONVIF-Zugangsdaten bei Bedarf oben erneut eingeben. Die Bildprüfung ist derzeit nur ohne RTSP-Zugangsdaten möglich. Sie speichert nichts; schließe vorher ein geöffnetes Vorschaufenster.",
+        setup.Children.Add(new TextBlock { Text = "Sucht ONVIF-Geräte im lokalen Netzwerk. Wähle die Kamera. ONVIF- und RTSP-Zugangsdaten können unterschiedlich sein. Die Bildprüfung verwendet die oben eingegebenen Zugangsdaten und speichert nichts; schließe vorher ein geöffnetes Vorschaufenster.",
             FontSize = 14, TextWrapping = TextWrapping.Wrap });
         setup.Children.Add(searchCameras); setup.Children.Add(devices); setup.Children.Add(loadProfiles);
         setup.Children.Add(profiles); setup.Children.Add(testProfile);

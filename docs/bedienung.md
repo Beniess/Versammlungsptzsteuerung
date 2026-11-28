@@ -35,7 +35,7 @@ Beim ersten Start ist **Positionen** geöffnet. Der Host und die RTSP-URL sind l
 
 **Steuerung prüfen** unter **Weitere Optionen** prüft die eingetragenen VISCA-Daten mit einer getrennten kurzen Sitzung. Diese Aktion speichert die Werte nicht und ersetzt nicht die aktive Steuerungsverbindung. Sie prüft nicht das Livebild.
 
-**Livebild-Adresse und RTSP prüfen** prüft die aktuell eingetragene Adresse ohne Speichern: Der Host wird aufgelöst und der RTSP-TCP-Port angesprochen. Ist der Port erreichbar, folgt automatisch die unten beschriebene RTSP-Abfrage ohne Passwort. Ein erreichbarer Port beweist weder einen gültigen Stream-Pfad noch korrekte Zugangsdaten oder ein sichtbares Bild. Ohne RTSP-Zugangsdaten kann anschließend **Livebild testen** ein Bild prüfen. Standardmäßig wird bei einer RTSP-Adresse ohne Port 554 verwendet; der Pfad ist vom Kameramodell abhängig. `rtsps://` wird von der Vorschau nicht unterstützt.
+**Livebild-Adresse und RTSP prüfen** prüft die aktuell eingetragene Adresse ohne Speichern: Der Host wird aufgelöst und der RTSP-TCP-Port angesprochen. Ist der Port erreichbar, folgt automatisch die unten beschriebene RTSP-Abfrage ohne Passwort. Ein erreichbarer Port beweist weder einen gültigen Stream-Pfad noch korrekte Zugangsdaten oder ein sichtbares Bild. Anschließend kann **Livebild testen** ein Bild prüfen. Standardmäßig wird bei einer RTSP-Adresse ohne Port 554 verwendet; der Pfad ist vom Kameramodell abhängig. `rtsps://` wird von der Vorschau nicht unterstützt.
 
 **RTSP-Antwort prüfen** sendet eine einzelne Stream-Abfrage ohne Passwort an
 die eingegebene Adresse. Sie zeigt unter anderem an, ob der Server eine
@@ -64,13 +64,12 @@ bleiben deren Host und Port unverändert. **Speichern und verbinden** speichert
 die Eingaben ausdrücklich; Abbruch oder Fehler ändern keine gespeicherten
 Verbindungsdaten.
 
-**Einschränkung:** Die neue Bildprüfung ist derzeit nur ohne RTSP-Zugangsdaten
-freigegeben. Der Player kann RTSP-Weiterleitungen folgen; es ist noch nicht
-nachgewiesen, dass Zugangsdaten dabei das ausgewählte Gerät nicht verlassen.
-Die automatische Übernahme ist deshalb für authentifizierte Streams gesperrt.
-Die vorhandene reguläre Vorschau unterstützt zwar Zugangsdaten, schützt aber
-nicht nachgewiesen vor solchen Weiterleitungen. Nur vertrauenswürdige Kameras
-und Netzwerke verwenden.
+**Sicherheitshinweis:** Sowohl Bildprüfung als auch reguläre Vorschau verwenden
+den vorhandenen Player. Er kann RTSP-Weiterleitungen folgen und dabei
+Zugangsdaten an ein anderes Ziel senden. Nur vertrauenswürdige Kameras und
+Netzwerke verwenden. Die Bildprüfung verwendet die oben eingegebenen
+RTSP-Zugangsdaten; falls ONVIF andere Zugangsdaten benötigt, nach dem Laden der
+Profile die RTSP-Zugangsdaten eingeben.
 
 ONVIF-Stream-Adressen mit einem Fragezeichen oder Fragment werden nicht
 automatisch übernommen, weil diese Zugangstokens enthalten können. Solche
@@ -78,8 +77,7 @@ Adressen können manuell eingegeben werden; keine geheimen Tokens oder
 Kennwörter in der Adresse speichern.
 
 **Livebild testen** prüft alternativ die gerade eingegebene Adresse mit einem
-temporären Vorschaufenster und speichert nichts; dieselbe Einschränkung für
-Zugangsdaten gilt. **Suche oder Prüfung abbrechen** beendet die laufende
+temporären Vorschaufenster und speichert nichts. **Suche oder Prüfung abbrechen** beendet die laufende
 Einrichtung. Unter **Weitere Optionen** ist der Diagnosebericht vor dem
 Kopieren sichtbar; er enthält keine Adressen, Profilnamen oder Zugangsdaten.
 

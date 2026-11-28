@@ -220,8 +220,6 @@ public sealed partial class ApplicationServices : IAsyncDisposable
     {
         EnsureCanOperate();
         ValidatePreviewEndpoint(address);
-        if (credential is not null)
-            throw new InvalidOperationException("Die neue Bildprüfung mit Zugangsdaten ist noch nicht verfügbar: RTSP-Weiterleitungen können nicht sicher begrenzt werden.");
         var test = testPreview ?? throw new InvalidOperationException("Die Bildprüfung ist noch nicht bereit.");
         return OwnCameraTask(token => test(address, credential, token), cancellationToken);
     }
