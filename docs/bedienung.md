@@ -1,14 +1,12 @@
 # Bedienung der WinUI-App
 
-Stand: 17.10.2026. Diese Anleitung beschreibt die Bedienung von Version 1.0.0.7. Die nachgewiesenen Tests und die noch offenen Prüfungen stehen im [Freigabestand](freigabestand.md).
+Stand: 29.11.2026. Diese Anleitung beschreibt Version 1.0.0.13 mit der erweiterten Kameraeinrichtung. Die nachgewiesenen Tests und die offenen Prüfungen stehen im [Freigabestand](freigabestand.md).
 
-Die Abschnitte zur Kameraeinrichtung enthalten zusätzlich den noch nicht
-freigegebenen Entwicklungsstand aus diesem Branch; diese Funktionen sind nicht
-in der veröffentlichten Version 1.0.0.7 enthalten.
+Positionen, Steuerung, Einstellungen und Vorschau liegen mittig in der Titelleiste. Im kleinen Fenster zeigt die Leiste Symbole. Wenn der Mauszeiger über einem Symbol steht, zeigt die App den Namen der Aktion an.
 
 ## EXE starten
 
-Für die vorgesehene Windows-11-x64-Lieferung wird `CameraControl.WinUI.exe` gestartet. Ein gesondertes Startskript gehört nicht zum Bedienablauf. Die veröffentlichte EXE enthält ihre Laufzeit und die Videodateien im Bundle. Der erste Start kann durch das Entpacken dieser Dateien länger dauern.
+Für Windows 11 x64 `CameraControl.WinUI.exe` starten. Die EXE enthält .NET, die Windows App SDK-Laufzeit und die Videobibliotheken. .NET entpackt diese Dateien beim ersten Start einer Version und verwendet sie beim nächsten Start wieder. Nach einer Bereinigung des temporären Ordners muss .NET sie erneut entpacken. Die lokale Installation und die Einstellungen bleiben dabei erhalten.
 
 Beim normalen Release-Erststart wird die Programmversion in den eigenen Benutzerordner übernommen:
 

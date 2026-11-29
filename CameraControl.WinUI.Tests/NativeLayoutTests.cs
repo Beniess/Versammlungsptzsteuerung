@@ -89,6 +89,65 @@ public sealed class NativeLayoutTests
         qa.Capture("positions-return");
     }
 
+    [TestCase("Light")]
+    [TestCase("Dark")]
+    public void TitleBarContainsNavigationAndKeepsTilesReachable(string theme)
+    {
+        using var qa = new NativeQaSession(theme + "-title-bar", theme);
+        qa.Resize((int)Math.Ceiling(720 * qa.Scale), (int)Math.Ceiling(430 * qa.Scale));
+        AssertTitleBarNavigation(qa, fitsCentered: true);
+        qa.Find("NavigateSettings").Patterns.SelectionItem.Pattern.Select();
+        NativeQaSession.WaitUntil(() => qa.Window.FindFirstDescendant(c => c.ByAutomationId("ConnectionHost")) is not null,
+            "Die Einstellungen müssen sich über die Navigation öffnen.");
+        qa.Find("NavigatePositions").Patterns.SelectionItem.Pattern.Select();
+        NativeQaSession.WaitUntil(() => qa.Window.FindFirstDescendant(c => c.ByAutomationId("PresetHome")) is not null,
+            "Die Titelleistennavigation muss UI Automation unterstützen.");
+
+        qa.Resize((int)Math.Ceiling(360 * qa.Scale), (int)Math.Ceiling(280 * qa.Scale));
+        AssertTitleBarNavigation(qa, fitsCentered: false);
+        Assert.That(qa.Find("NavigatePositions").Patterns.SelectionItem.Pattern.IsSelected.Value, Is.True);
+        AssertFourTileBounds(qa, longNames: false);
+    }
+
+    private static void AssertTitleBarNavigation(NativeQaSession qa, bool fitsCentered)
+    {
+        string[] commands = ["NavigatePositions", "NavigateControl", "NavigateSettings", "OpenPreview"];
+        try
+        {
+            NativeQaSession.WaitUntil(() =>
+            {
+                if (!commands.All(id => qa.Window.FindFirstDescendant(c => c.ByAutomationId(id)) is { IsOffscreen: false } command &&
+                    command.BoundingRectangle.Width / qa.Scale >= 32)) return false;
+                if (!fitsCentered) return true;
+
+                var title = qa.Find("MainTitleBar").BoundingRectangle;
+                var center = (qa.Find(commands[0]).BoundingRectangle.Left + qa.Find(commands[^1]).BoundingRectangle.Right) / 2d;
+                return Math.Abs(center - (title.Left + title.Width / 2d)) / qa.Scale <= 3;
+            }, "Die Titelleistenelemente müssen nach der Größenänderung vollständig und bei genügend Platz mittig angeordnet sein.");
+        }
+        catch
+        {
+            TestContext.Out.WriteLine($"Fenster: {qa.Window.BoundingRectangle}, DPI: {qa.Dpi}");
+            foreach (var id in commands.Prepend("MainTitleBar"))
+                TestContext.Out.WriteLine($"{id}: {qa.Window.FindFirstDescendant(c => c.ByAutomationId(id))?.BoundingRectangle}");
+            throw;
+        }
+        var titleBar = qa.Find("MainTitleBar").BoundingRectangle;
+        var previousRight = titleBar.Left;
+        foreach (string id in commands)
+        {
+            var command = qa.Find(id);
+            var bounds = command.BoundingRectangle;
+            Assert.That(command.IsOffscreen, Is.False, id);
+            Assert.That(bounds.Top, Is.GreaterThanOrEqualTo(titleBar.Top - 1), id);
+            Assert.That(bounds.Bottom, Is.LessThanOrEqualTo(titleBar.Bottom + 1), id);
+            Assert.That(bounds.Left, Is.GreaterThanOrEqualTo(previousRight - 1), id);
+            Assert.That(bounds.Right, Is.LessThanOrEqualTo(titleBar.Right + 1), id);
+            Assert.That(bounds.Width / qa.Scale, Is.GreaterThanOrEqualTo(32), id);
+            previousRight = bounds.Right;
+        }
+    }
+
     [Test]
     public void InvalidSettingsExposeAnExplicitRepairAction()
     {

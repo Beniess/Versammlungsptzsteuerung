@@ -1,5 +1,11 @@
 # Freigabestand
 
+## Version 1.0.0.13
+
+Die [Vorabversion 1.0.0.13](https://github.com/Beniess/Versammlungsptzsteuerung/releases/tag/v1.0.0.13) enthält die erweiterte Kameraeinrichtung, die neue Titelleiste, das PTZ-Symbol und Änderungen am Start. Bei der lokalen Layoutprüfung blieben alle vier Aktionen der Titelleiste bei 360 × 280 Pixeln in Hell und Dunkel erreichbar. Die lokale Test-EXE öffnete ein sichtbares Fenster mit dem neuen Symbol. Die Zuordnung zur EXE aus dem GitHub-Release steht in dessen `release-manifest.json`. Reale Kamera, höhere Anzeigeskalierungen und Hochkontrast bleiben offen.
+
+## Archiv zu Version 1.0.0.7
+
 Stand: 17.10.2026. **Keine uneingeschränkte Release-Freigabe für 1.0.0.7.** Automatisierte Tests und die Erzeugung des Windows-x64-Artefakts sind nachgewiesen. Die Gleichwertigkeit der finalen EXE mit allen manuellen Nachweisen für 1.0.0.3 ist nicht vollständig belegt. Darstellung bei 125/150/200 Prozent, Hochkontrast und reale Kamera bleiben offen.
 
 ## Geprüfter Stand und Versionszuordnung

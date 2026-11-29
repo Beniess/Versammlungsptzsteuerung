@@ -4,7 +4,11 @@ using System.Text;
 
 namespace CameraControl_WinUI.Deployment;
 
-public sealed record ShellLinkInfo(string TargetPath, string AppUserModelId, string Arguments);
+public sealed record ShellLinkInfo(string TargetPath, string AppUserModelId, string Arguments)
+{
+    public string IconPath { get; init; } = string.Empty;
+    public int IconIndex { get; init; }
+}
 
 internal static class ShellLinkInterop
 {
@@ -61,19 +65,22 @@ internal static class ShellLinkInterop
             var link = (IShellLinkW)instance;
             var target = new StringBuilder(32768);
             var arguments = new StringBuilder(32768);
+            var icon = new StringBuilder(32768);
             link.GetPath(target, target.Capacity, IntPtr.Zero, 4);
             link.GetArguments(arguments, arguments.Capacity);
+            link.GetIconLocation(icon, icon.Capacity, out int iconIndex);
             PropertyKey key = AppIdKey;
             ((IPropertyStore)instance).GetValue(ref key, out PropVariant value);
             string appId;
             try { appId = value.Text; }
             finally { PropVariantClear(ref value); }
-            return new ShellLinkInfo(target.ToString(), appId, arguments.ToString());
+            return new ShellLinkInfo(target.ToString(), appId, arguments.ToString()) { IconPath = icon.ToString(), IconIndex = iconIndex };
         }
         finally { Marshal.FinalReleaseComObject(instance); }
     }
 
     internal static void Notify(string directory) => SHChangeNotify(0x00001000, 0x0005, directory, IntPtr.Zero);
+    internal static void NotifyUpdatedLink(string path) => SHChangeNotify(0x00002000, 0x0005, path, IntPtr.Zero);
     private static object Create() => Activator.CreateInstance(Type.GetTypeFromCLSID(ShellLinkClass, throwOnError: true)!)
         ?? throw new IOException("Windows hat kein Shell-Link-Objekt erzeugt.");
 

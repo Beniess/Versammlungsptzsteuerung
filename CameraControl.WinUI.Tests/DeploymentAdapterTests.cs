@@ -91,10 +91,15 @@ public sealed class DeploymentAdapterTests
         Assert.That(linkA.TargetPath, Is.EqualTo(a.ExecutablePath));
         Assert.That(linkA.AppUserModelId, Is.EqualTo(scope.AppUserModelId));
         Assert.That(linkA.Arguments, Does.Contain(root));
+        Assert.That(linkA.IconPath, Is.EqualTo(a.ExecutablePath).IgnoreCase);
+        Assert.That(linkA.IconIndex, Is.Zero);
         Guid second = Guid.NewGuid();
         await links.PrepareAsync(b, second, default);
         await links.SwitchAsync(b, second, default);
-        Assert.That((await WindowsDeploymentLinks.InspectAsync(scope.LinkPath)).TargetPath, Is.EqualTo(b.ExecutablePath));
+        ShellLinkInfo linkB = await WindowsDeploymentLinks.InspectAsync(scope.LinkPath);
+        Assert.That(linkB.TargetPath, Is.EqualTo(b.ExecutablePath));
+        Assert.That(linkB.IconPath, Is.EqualTo(b.ExecutablePath).IgnoreCase);
+        Assert.That(linkB.IconIndex, Is.Zero);
         await links.RestoreAsync(a, second, default);
         Assert.That((await WindowsDeploymentLinks.InspectAsync(scope.LinkPath)).TargetPath, Is.EqualTo(a.ExecutablePath));
         await links.DiscardPreparedAsync(second, default);

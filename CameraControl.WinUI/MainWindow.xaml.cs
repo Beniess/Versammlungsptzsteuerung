@@ -41,6 +41,7 @@ public sealed partial class MainWindow : Window
                 "Dark" => ElementTheme.Dark,
                 _ => ElementTheme.Default
             };
+        InitializeTitleBar();
         model = new ShellViewModel(services, DispatcherQueue);
         positions = new PositionsView(model);
         control = new ControlView(model);
@@ -52,7 +53,7 @@ public sealed partial class MainWindow : Window
         control.PhotoRequested += OnPhotoRequested;
         settings.ControlRequested += OnControlRequested;
         PageContent.Content = positions;
-        MainNavigation.SelectedItem = MainNavigation.MenuItems[0];
+        MainNavigation.SelectedIndex = 0;
         Root.Loaded += OnLoaded;
         model.Changed += OnModelChanged;
         AppWindow.Closing += OnClosing;
@@ -86,14 +87,15 @@ public sealed partial class MainWindow : Window
         OpenPreview.IsEnabled = Services.CanOperate;
     }
 
-    private async void OnNavigationChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
+    private async void OnNavigationChanged(object sender, SelectionChangedEventArgs args)
     {
-        if (model is null || args.SelectedItem is not NavigationViewItem item) return;
+        if (model is null || !Services.IsInitialized || MainNavigation.SelectedItem is not ListViewItem) return;
         await ApplyPageLayoutAsync(stopForNavigation: true);
     }
 
     private async void OnRootSizeChanged(object sender, SizeChangedEventArgs args)
     {
+        UpdateTitleBarLabels(args.NewSize.Width);
         if (model is null || !Services.IsInitialized) return;
         await ApplyPageLayoutAsync();
     }
@@ -105,7 +107,7 @@ public sealed partial class MainWindow : Window
         try
         {
             if (revision != layoutRevision || closeRunning || Services.IsClosing) return;
-            var page = (MainNavigation.SelectedItem as NavigationViewItem)?.Tag as string ?? "positions";
+            var page = (MainNavigation.SelectedItem as ListViewItem)?.Tag as string ?? "positions";
             var next = page == "settings" ? "settings" : Root.ActualWidth >= 800 ? "combined" : page;
             if (next == displayedLayout && !stopForNavigation) return;
             await control.StopInputAsync();
@@ -124,11 +126,7 @@ public sealed partial class MainWindow : Window
         finally { layoutGate.Release(); }
     }
 
-    private async void OnControlRequested(object? sender, EventArgs args)
-    {
-        MainNavigation.SelectedItem = MainNavigation.MenuItems[1];
-        await ApplyPageLayoutAsync(stopForNavigation: true);
-    }
+    private void OnControlRequested(object? sender, EventArgs args) => MainNavigation.SelectedItem = ControlNavigationItem;
 
     private async void OnPhotoRequested(object? sender, EventArgs args)
     {
@@ -195,6 +193,7 @@ public sealed partial class MainWindow : Window
         {
             await control.StopInputAsync();
             MainNavigation.IsEnabled = false;
+            OpenPreview.IsEnabled = false;
             if (Services.CanOperate) await Services.SaveMainPlacementAsync(CurrentPlacement(), cancellationToken);
             await Services.CloseAsync(cancellationToken);
             closeAllowed = true;
@@ -208,6 +207,7 @@ public sealed partial class MainWindow : Window
             if (!closeAllowed)
             {
                 MainNavigation.IsEnabled = true;
+                OpenPreview.IsEnabled = Services.CanOperate;
                 if (positions.IsLoaded) positions.ResumeRendering();
                 if (settings.IsLoaded) settings.ResumeImages();
             }

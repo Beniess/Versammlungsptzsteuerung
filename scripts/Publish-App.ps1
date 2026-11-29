@@ -30,6 +30,16 @@ if (-not [Version]::TryParse($Version, [ref]$numericVersion) -or $numericVersion
 }
 $Version = $numericVersion.ToString()
 
+function Get-ExecutableIconCount([string]$Path) {
+    if (-not ('CameraControl.Publish.WindowsIcons' -as [type])) {
+        Add-Type -Namespace CameraControl.Publish -Name WindowsIcons -MemberDefinition @'
+    [System.Runtime.InteropServices.DllImport("shell32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode, ExactSpelling = true)]
+    public static extern uint ExtractIconExW(string path, int index, System.IntPtr large, System.IntPtr small, uint count);
+'@
+    }
+    [CameraControl.Publish.WindowsIcons]::ExtractIconExW($Path, -1, [IntPtr]::Zero, [IntPtr]::Zero, 0)
+}
+
 try {
     $lockPath = Join-Path $repoRoot 'CameraControl.WinUI\packages.lock.json'
     if (-not (Test-Path -LiteralPath $lockPath)) { throw 'NuGet-Lockdatei fehlt. Stellen Sie zuerst die festen Projektpakete wieder her.' }
@@ -51,6 +61,10 @@ try {
     $versionInfo = [Diagnostics.FileVersionInfo]::GetVersionInfo($files[0].FullName)
     if ($versionInfo.FileVersion -ne $Version -or $versionInfo.ProductVersion -ne $Version) {
         throw "EXE-Versionsnachweis fehlgeschlagen: erwartet $Version, FileVersion=$($versionInfo.FileVersion), InformationalVersion=$($versionInfo.ProductVersion)."
+    }
+    $exeIconCount = Get-ExecutableIconCount $files[0].FullName
+    if ($exeIconCount -eq 0 -or $exeIconCount -eq [uint32]::MaxValue) {
+        throw 'Die veröffentlichte EXE enthält kein lesbares Windows-Symbol.'
     }
     $outputFullPath = [IO.Path]::GetFullPath($output)
     $repoFullPath = [IO.Path]::GetFullPath($repoRoot).TrimEnd([IO.Path]::DirectorySeparatorChar) + [IO.Path]::DirectorySeparatorChar
@@ -79,7 +93,7 @@ try {
     }} | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $runRoot 'native-package-files.json')
     [pscustomobject]@{ Passed = $true; Runtime = $Runtime; NegativeNativeFixture = [bool]$CreateMissingNativeFixture;
         ExePath = $finalExe; ExeSha256 = (Get-FileHash -LiteralPath $finalExe -Algorithm SHA256).Hash;
-        ExeBytes = $files[0].Length; NativePackageFileCount = $nativeFiles.Count;
+        ExeBytes = $files[0].Length; ExeIconCount = $exeIconCount; NativePackageFileCount = $nativeFiles.Count;
         Version = $Version; FileVersion = $versionInfo.FileVersion; InformationalVersion = $versionInfo.ProductVersion } |
         ConvertTo-Json | Set-Content -LiteralPath (Join-Path $runRoot 'summary.json')
     Write-Host "Einzelne EXE erzeugt: $finalExe"

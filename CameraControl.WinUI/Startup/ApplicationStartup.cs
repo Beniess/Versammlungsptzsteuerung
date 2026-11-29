@@ -39,8 +39,8 @@ internal sealed class ApplicationStartup
         {
             string processPath = Environment.ProcessPath ?? throw new IOException("Der Host-Prozesspfad ist nicht verfügbar.");
             options = StartupOptions.Read(arguments, deploymentRelease, processPath, AppContext.BaseDirectory, Environment.GetEnvironmentVariable);
-            InstalledRelease host = await StartupHost.ReadAsync(processPath, lifetime.Token);
-            diagnostics = new StartupDiagnostics(options, host);
+            ReleaseVersion version = StartupHost.ReadVersion(processPath);
+            diagnostics = new StartupDiagnostics(options, processPath, version);
             diagnostics.Record("Started", true);
             if (options.Kind != StartupKind.Deployment)
             {
@@ -53,9 +53,10 @@ internal sealed class ApplicationStartup
             CandidateLaunch? candidate = await CandidateLaunch.ParseAsync(arguments, scope, processPath, lifetime.Token);
             if (candidate is not null)
             {
-                if (candidate.Start.Release != host || candidate.ParentProcessId == Environment.ProcessId)
+                if (candidate.Start.Release.Version != version || candidate.ParentProcessId == Environment.ProcessId)
                     throw new IOException("Die gestartete Host-EXE passt nicht zur Kandidatenanfrage.");
-                await StartInstalledAsync(scope, host, runtime, candidate);
+                diagnostics.RecordVerifiedHost(candidate.Start.Release);
+                await StartInstalledAsync(scope, candidate.Start.Release, runtime, candidate);
                 return;
             }
             IDeploymentRuntime deploymentRuntime = options.Fault == DeploymentQaFault.CancelAfterReady
@@ -63,11 +64,12 @@ internal sealed class ApplicationStartup
             var deployment = new LocalDeployment(scope.InstallationRoot, deploymentRuntime, new WindowsDeploymentLinks(scope),
                 candidateStartTimeout: TimeSpan.FromMinutes(2), admissionTimeout: TimeSpan.FromMinutes(5));
             diagnostics.RecordEvent("admission.wait;seconds=300");
-            DeploymentResult result = await deployment.StartAsync(processPath, host.Version, lifetime.Token,
+            DeploymentResult result = await deployment.StartAsync(processPath, version, lifetime.Token,
                 admissionAcquired: () => diagnostics.RecordEvent("admission.acquired"));
             switch (result.Disposition)
             {
                 case DeploymentDisposition.ContinueCurrent:
+                    diagnostics.RecordVerifiedHost(result.ActiveRelease!);
                     await StartInstalledAsync(scope, result.ActiveRelease!, runtime, null);
                     break;
                 case DeploymentDisposition.RedirectToActive:
@@ -233,6 +235,7 @@ internal sealed class ApplicationStartup
     private void ShowFailure(string message)
     {
         errorWindow = new Window { Title = "Versammlungs-Kamerasteuerung" };
+        WindowBranding.ApplyIcon(errorWindow);
         var panel = new StackPanel { Spacing = 16, Margin = new Thickness(24) };
         panel.Children.Add(new TextBlock { Text = "Das Programm konnte nicht gestartet werden.", FontSize = 20, TextWrapping = TextWrapping.Wrap });
         panel.Children.Add(new TextBlock { Text = message, TextWrapping = TextWrapping.Wrap });

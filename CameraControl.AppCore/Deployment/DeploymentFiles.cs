@@ -85,10 +85,10 @@ internal sealed class DeploymentFiles
         {
             source.Position = 0;
             using (var target = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None,
-                81920, FileOptions.Asynchronous | FileOptions.WriteThrough))
+                81920, FileOptions.Asynchronous))
             {
-                await source.CopyToAsync(target, cancellationToken).ConfigureAwait(false);
-                await target.FlushAsync(cancellationToken).ConfigureAwait(false);
+                await source.CopyToAsync(target, 1024 * 1024, cancellationToken).ConfigureAwait(false);
+                cancellationToken.ThrowIfCancellationRequested();
                 target.Flush(flushToDisk: true);
             }
             await VerifyFileAsync(temporary, release.Length, release.Sha256, cancellationToken).ConfigureAwait(false);

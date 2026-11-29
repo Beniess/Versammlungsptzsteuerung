@@ -115,6 +115,7 @@ public sealed class WindowsDeploymentLinks(DeploymentScope scope) : IDeploymentL
         scope.ValidateLinkPath(scope.LinkPath);
         if (File.Exists(scope.LinkPath)) File.Replace(temporary, scope.LinkPath, destinationBackupFileName: null);
         else File.Move(temporary, scope.LinkPath);
+        ShellLinkInterop.NotifyUpdatedLink(scope.LinkPath);
         ShellLinkInterop.Notify(scope.ShortcutsDirectory);
     }
 

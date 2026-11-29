@@ -35,6 +35,7 @@ public sealed partial class PreviewWindow : Window
         this.reconnect = reconnect;
         this.closeError = closeError;
         InitializeComponent();
+        WindowBranding.ApplyIcon(this);
         ReconnectButton.IsEnabled = !temporary;
         Root.Loaded += (_, _) => RestorePlacement(placement);
         video.Changed += OnVideoChanged;

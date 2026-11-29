@@ -12,7 +12,7 @@ Farben kommen aus WinUI-Systemressourcen. `ThemeResource` löst die Ressource f�
 
 | Funktion | WinUI-Ressource oder native Darstellung | Anwendung |
 | --- | --- | --- |
-| Fensterfläche | `ApplicationPageBackgroundThemeBrush` | Seiten und Rückfall ohne Material |
+| Fensterfläche | `SolidBackgroundFillColorBaseBrush` | Titelleiste, Navigation und Status |
 | Gruppenfläche | `LayerFillColorDefaultBrush` | Nur wenn eine eigene Fläche erforderlich ist |
 | Bildplatzhalter | `CardBackgroundFillColorDefaultBrush` | Fehlendes oder defektes Foto |
 | Primärtext | `TextFillColorPrimaryBrush` | Namen und Eingaben |
@@ -37,6 +37,8 @@ Die App verwendet `ContentControlThemeFontFamily` und native Textstile. Die Plat
 | Hilfetext und Status | `BodyTextBlockStyle` | Zeilenumbruch; keine kleine Pflichtinformation |
 | Symbole | `SymbolIcon` oder `FontIcon` mit Systemschrift | Ein einheitlicher Fluent-Symbolsatz |
 
+Das App-Symbol ist eine PTZ-Kamera. Die SVG-Quelle und die daraus abgeleiteten PNG- und ICO-Dateien liegen in `CameraControl.WinUI/Assets/`. Nur das App-Symbol verwendet die festen Farben Basis `#5b3b8c`, Rahmen `#9b81bf`, Gehäuse `#fbf5ff`, Linse `#d9beff` und Linsenfassung `#28163d`.
+
 Lange Namen dürfen keine andere Taste verdecken. `TextTrimming` darf nur bei zusätzlichem vollständigem `ToolTip` und `AutomationProperties.Name` verwendet werden. Formulare verwenden sichtbare Beschriftungen. Ein Platzhalter ersetzt keine Beschriftung.
 
 ## 4. Abstände und Layout
@@ -57,13 +59,15 @@ Layoutmaße stehen in DIP. Fenster- und Bildschirmmaße in physischen Pixeln wer
 | `CombinedHostGap` | 16 DIP | Abstand zwischen Positionsraster und Controller |
 | `CombinedHostMinimum` | 800 DIP | Summe der beiden Mindestbreiten und des Abstands |
 
-- Das Hauptfenster nutzt die normale Windows-Titelleiste. Verschieben, Minimieren, Maximieren und Schließen bleiben native Funktionen.
+- Das Hauptfenster nutzt die WinUI-`TitleBar` mit der Windows-Systemfarbe und dem App-Symbol. Verschieben, Minimieren, Maximieren, Snap und Schließen bleiben native Funktionen. Wenn das System die Integration nicht unterstützt, bleibt die Standardtitelleiste sichtbar.
 - Beim ersten Start steht das Fenster oben links mit 16 DIP Abstand zur Arbeitsfläche. Eine gespeicherte Position hat danach Vorrang.
-- Drei feste Ziele stehen in der oberen Navigation: Positionen, Steuerung, Einstellungen. Eine dauerhaft offene Seitenleiste ist ausgeschlossen. Die Startseite ist immer Positionen.
+- Die Navigation sitzt möglichst mittig in der WinUI-Titelleiste. Bei wenig Platz begrenzt die App die Position auf den Bereich zwischen App-Symbol, Ziehfläche und Fenstertasten. Die Navigation enthält Positionen, Steuerung, Einstellungen und Vorschau. Unter 800 DIP genügen native Symbole mit Tooltips und zugänglichen Namen. Ab 800 DIP stehen die Namen daneben. Die Startseite ist immer Positionen.
+- Die Titelleiste ist 40 DIP hoch und zeigt das PTZ-Symbol mit 24 DIP. Navigation und Vorschau teilen eine Fläche mit 8 DIP Eckenradius. Die Aktionen haben jeweils mindestens 32 × 32 DIP Platz.
 - Unter 800 DIP nutzbarer Shellbreite bleiben Positionen und Steuerung eigene Ziele. Ab 800 DIP zeigen beide Ziele denselben gemeinsamen Bedienbereich: Positionsraster links, Controller rechts. Einstellungen bleibt eine eigene Ansicht. Bei 600 × 430 Pixeln gilt das schmale Layout; bei 960 × 560 Pixeln gilt bei 100 % das gemeinsame Layout.
 - Die App besitzt genau eine Positions- und eine Controller-Instanz. Vor jedem Layoutwechsel mit Reparenting und vor einem Seitenwechsel wird die aktive Eingabe gestoppt. Die gewählte ID bleibt im einzigen Positionsworkflow erhalten.
-- Die globale Aktion `Vorschau` bleibt auf jeder Seite erreichbar. Die Befehlsfläche nutzt einen nativen `CommandBar`. Bei engem Platz sind native Überlaufaktionen zulässig. Tooltip und AutomationName nennen jede Symbolaktion.
+- Die globale Aktion `Vorschau` bleibt auf jeder Seite oben erreichbar. Tooltip und AutomationName nennen jede Symbolaktion.
 - Die Positionsseite nutzt genau zwei Zeilen und zwei Spalten mit gleichem Maß und `SpaceCompact` als Abstand. Reihenfolge: Leser, Tisch, Redner, Home. Die Seite hat keine Scrollleiste.
+- Der obere Abstand zum Positionsraster beträgt 4 DIP. Bildtasten und Auswahlkontur verwenden denselben Eckenradius von 8 DIP.
 - Der verfügbare Platz bestimmt die Bildfläche. Ein Foto nutzt `Stretch="Uniform"`. Das ganze Bild bleibt sichtbar. Die Textfläche wird vor der Bildfläche geschützt.
 - Unterhalb von 480 DIP verfügbarer Breite nutzt die Seite `SpaceCompact` als Außenrand. Darüber nutzt sie `SpaceStandard`. Einstellungen dürfen bei engem Platz in den nativen Navigationsüberlauf wechseln.
 - Steuerung und Einstellungen besitzen je einen vertikalen `ScrollViewer`. Es gibt keine verschachtelte vertikale Scrollfläche.
@@ -83,7 +87,7 @@ Die Auswahl bezeichnet die Position für den nächsten Aufruf oder Speichervorga
 
 ### Navigation und Befehle
 
-`NavigationView` verwendet `PaneDisplayMode="Top"` und klare deutsche Namen. Native Überlaufregeln müssen am Mindestmaß geprüft werden. Die globale `Vorschau`-Aktion öffnet oder aktiviert genau ein zusätzliches Fenster. Die Vorschau-Aktion meldet einen fehlenden RTSP-Wert verständlich.
+Eine horizontale WinUI-`ListBox` verwendet die native Einzelauswahl. Die drei Listenelemente sind mindestens 32 DIP breit und hoch. Die Vorschau verwendet einen nativen Button im selben Maß. Seiteninhalt und Navigation bleiben in getrennten Bereichen des Fensters. Die globale `Vorschau`-Aktion öffnet oder aktiviert genau ein zusätzliches Fenster. Die Vorschau-Aktion meldet einen fehlenden RTSP-Wert verständlich.
 
 ### Steuerung und Formulare
 

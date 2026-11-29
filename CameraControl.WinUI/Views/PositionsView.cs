@@ -15,8 +15,9 @@ namespace CameraControl_WinUI.Views;
 
 public sealed class PositionsView : UserControl
 {
+    private static readonly CornerRadius TileRadius = new(8);
     private readonly ShellViewModel model;
-    private readonly Grid layout = new() { RowSpacing = 8, ColumnSpacing = 8, Margin = new Thickness(8) };
+    private readonly Grid layout = new() { RowSpacing = 8, ColumnSpacing = 8, Margin = new Thickness(8, 4, 8, 8) };
     private readonly Dictionary<string, Tile> tiles = new(StringComparer.Ordinal);
     private long imageRevision;
     private AppSettings? renderedSettings;
@@ -45,7 +46,11 @@ public sealed class PositionsView : UserControl
         AutomationProperties.SetAutomationId(this, "PositionsPage");
         Unloaded += (_, _) => SuspendRendering();
         Loaded += (_, _) => ResumeRendering();
-        SizeChanged += (_, _) => layout.Margin = new Thickness(ActualWidth < 480 ? 8 : 16);
+        SizeChanged += (_, _) =>
+        {
+            var side = ActualWidth < 480 ? 8 : 12;
+            layout.Margin = new Thickness(side, 4, side, 8);
+        };
     }
 
     private Tile CreateTile(string id)
@@ -75,11 +80,12 @@ public sealed class PositionsView : UserControl
         var selection = (Border)XamlReader.Load("""
             <Border xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                 BorderBrush="{ThemeResource AccentFillColorDefaultBrush}" BorderThickness="2"
-                CornerRadius="4" IsHitTestVisible="False" Visibility="Collapsed" />
+                IsHitTestVisible="False" Visibility="Collapsed" />
             """);
+        selection.CornerRadius = TileRadius;
         Grid.SetRowSpan(selection, 2);
         content.Children.Add(selection);
-        var button = new Button { Content = content, Padding = new Thickness(0), HorizontalContentAlignment = HorizontalAlignment.Stretch,
+        var button = new Button { Content = content, Padding = new Thickness(0), CornerRadius = TileRadius, HorizontalContentAlignment = HorizontalAlignment.Stretch,
             VerticalContentAlignment = VerticalAlignment.Stretch, HorizontalAlignment = HorizontalAlignment.Stretch,
             VerticalAlignment = VerticalAlignment.Stretch };
         var automationId = "Preset" + char.ToUpperInvariant(id[0]) + id[1..];

@@ -30,6 +30,7 @@ public sealed partial class VideoProbeWindow : Window
         Directory.CreateDirectory(options.OutputDirectory);
         File.AppendAllText(Path.Combine(options.OutputDirectory, "startup-stage.txt"), "Probe constructor\n");
         InitializeComponent();
+        WindowBranding.ApplyIcon(this);
         File.AppendAllText(Path.Combine(options.OutputDirectory, "startup-stage.txt"), "Probe XAML initialized\n");
         AppWindow.Resize(new Windows.Graphics.SizeInt32(800, 560));
         _video.Changed += OnVideoChanged;

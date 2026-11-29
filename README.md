@@ -5,7 +5,7 @@ Drei Bildtasten rufen gespeicherte Ansichten auf, zum Beispiel Leser, Tisch und 
 Eine vierte Taste fährt die Kamera in ihre Home-Position.
 Ein Livebild hilft beim Ausrichten.
 
-**[EXE herunterladen](https://github.com/Beniess/Versammlungsptzsteuerung/releases/download/v1.0.0.7/CameraControl.WinUI.exe)** · [Alle Dateien zu Version 1.0.0.7](https://github.com/Beniess/Versammlungsptzsteuerung/releases/tag/v1.0.0.7)
+**[EXE herunterladen](https://github.com/Beniess/Versammlungsptzsteuerung/releases/download/v1.0.0.13/CameraControl.WinUI.exe)** · [Alle Dateien zu Version 1.0.0.13](https://github.com/Beniess/Versammlungsptzsteuerung/releases/tag/v1.0.0.13)
 
 ## Voraussetzungen
 
@@ -40,8 +40,8 @@ Die [Bedienungsanleitung](docs/bedienung.md) erklärt Tastatursteuerung, Fotos u
 
 ## Stand der Version
 
-Version **1.0.0.7** ist eine Vorabversion.
-333 Offline-Tests und 108 Windows-Adaptertests sind bestanden.
+Version **1.0.0.13** ist eine Vorabversion. Sie enthält die neue Titelleiste, das violette PTZ-Symbol, den schnelleren Start und die erweiterten Kameraeinstellungen.
+Der GitHub-Release verlinkt den zugehörigen Build und die Prüfsummen.
 Der Betrieb mit einer realen Kamera, höhere Anzeigeskalierungen und Hochkontrast sind noch nicht geprüft.
 Prüfergebnisse und offene Anforderungen stehen im [Freigabestand](docs/freigabestand.md).
 

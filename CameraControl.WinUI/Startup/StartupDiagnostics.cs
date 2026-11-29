@@ -5,9 +5,17 @@ using CameraControl_WinUI.Deployment;
 
 namespace CameraControl_WinUI.Startup;
 
-internal sealed class StartupDiagnostics(StartupOptions options, InstalledRelease host)
+internal sealed class StartupDiagnostics(StartupOptions options, string processPath, ReleaseVersion version)
 {
     private readonly object sync = new();
+    private string? sha256;
+
+    internal void RecordVerifiedHost(InstalledRelease release)
+    {
+        if (!DeploymentScope.SamePath(processPath, release.ExecutablePath) || version != release.Version) return;
+        lock (sync) sha256 = release.Sha256;
+    }
+
 
     internal void RecordEvent(string value)
     {
@@ -21,7 +29,7 @@ internal sealed class StartupDiagnostics(StartupOptions options, InstalledReleas
                 DeploymentScope.CheckPath(path);
                 Directory.CreateDirectory(directory);
                 File.AppendAllText(path, JsonSerializer.Serialize(new { atUtc = DateTimeOffset.UtcNow,
-                    processId = Environment.ProcessId, version = host.Version.ToString(), detail = value }) + Environment.NewLine);
+                    processId = Environment.ProcessId, version = version.ToString(), detail = value }) + Environment.NewLine);
             }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException) { Debug.WriteLine(error.Message); }
         }
@@ -43,8 +51,8 @@ internal sealed class StartupDiagnostics(StartupOptions options, InstalledReleas
                 using (var pendingStream = new FileStream(pending, FileMode.CreateNew, FileAccess.Write, FileShare.None))
                 JsonSerializer.Serialize(pendingStream, new
                 {
-                    phase, processId = Environment.ProcessId, processPath = host.ExecutablePath,
-                    version = host.Version.ToString(), sha256 = host.Sha256, readOnly,
+                    phase, processId = Environment.ProcessId, processPath,
+                    version = version.ToString(), sha256, readOnly,
                     windowHandle = windowHandle.ToInt64(), dataDirectory = options.DataDirectory, isQa = options.IsQa,
                     error, recordedUtc = DateTimeOffset.UtcNow
                 });
